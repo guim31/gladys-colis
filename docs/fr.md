@@ -16,8 +16,8 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
 ## Ce que fait l'intégration
 
 - Vous ajoutez, modifiez et retirez vos colis **depuis le widget « Mes colis »** de votre tableau de bord : numéro de
-  suivi, code postal de livraison, transporteur et nom (« Chaussures de course »). L'action « Suivre un colis » de la
-  configuration ou d'une scène en ajoute aussi, depuis l'objet d'un mail par exemple.
+  suivi, code postal de livraison, transporteur et nom (« Chaussures de course »). Une scène peut aussi ajouter un
+  colis, depuis l'objet d'un mail par exemple.
 - Le transporteur est reconnu tout seul d'après le numéro, ou choisi dans une liste. Le code postal est **obligatoire
   pour Mondial Relay** et aide GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.
 - Deux sources, chacune activée par sa clé gratuite :
@@ -26,8 +26,8 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
     du trajet en une seule chronologie.
 - Le statut est **le même pour tous les transporteurs** : annoncé, en transit, en livraison, à retirer, problème,
   livré. Le texte d'origine du transporteur reste visible dans le détail.
-- Chaque colis devient un **appareil** dans Gladys : statut, dernière étape, lieu, date, transporteur et date de
-  livraison prévue.
+- Un seul appareil, **« Suivi des colis »**, compte vos colis : en cours, en livraison, à retirer, en difficulté et
+  livrés. Rien à créer ni à supprimer colis par colis.
 - Trois déclencheurs de scène (en cours de livraison, livré, colis qui demande votre attention) et trois actions de
   scène (suivre un colis, arrêter de suivre un colis, lire l'état de mes colis).
 - 10 colis suivis au plus. Un colis livré est archivé tout seul au bout de 7 jours (réglable).
@@ -54,19 +54,11 @@ Installez l'intégration depuis **Intégrations → Installer depuis GitHub** av
 | Clé d'API 17TRACK       | (vide)   | Votre clé 17TRACK. Elle n'apparaît jamais dans les journaux.                            |
 | Clé d'API DHL           | (vide)   | L'API Key de votre application DHL. Elle n'apparaît jamais dans les journaux.           |
 | Garder les colis livrés | 7 jours  | Un colis livré est archivé après ce délai (1 à 30 jours).                               |
-| Langue                  | Français | Langue des statuts, des noms de fonctionnalités des nouveaux appareils et des messages. |
+| Langue                  | Français | Langue des statuts, des noms de l'appareil (à sa création), des scènes et des journaux. |
 
-Les actions de la configuration :
-
-- **Suivre un colis** : le numéro de suivi (les espaces, points et tirets sont acceptés) et un nom facultatif. Le
-  colis est lu tout de suite. Le même numéro avec un autre nom renomme le colis. Créez ensuite son appareil dans
-  l'onglet **Découverte**.
-- **Arrêter de suivre un colis** : par son nom ou son numéro. Son appareil reste dans Gladys : supprimez-le depuis la
-  page de l'appareil.
-- **Relire les colis maintenant** : lit tout de suite chaque colis en cours, vérifie les clés, et indique le quota
-  17TRACK restant et les requêtes DHL utilisées dans la journée.
-
-« Suivre un colis » n'a ni transporteur ni code postal : pour Mondial Relay, passez par le bouton « Ajouter » du widget.
+La configuration n'a plus qu'une action, **Relire les colis maintenant** : elle lit tout de suite chaque colis en
+cours, vérifie les clés, et indique le quota 17TRACK restant et les requêtes DHL utilisées dans la journée. Les colis
+s'ajoutent et se modifient depuis le widget.
 
 ## Quotas et rythme de lecture
 
@@ -97,25 +89,25 @@ L'intégration lit chaque colis à un rythme qui suit son statut, sans jamais d�
   240 par jour, espace ses requêtes de 5 secondes, et ralentit le rythme quand beaucoup de colis DHL se partagent la
   journée. Une fois les 240 requêtes faites, les colis DHL attendent le lendemain (minuit UTC).
 
-## Les appareils
+## L'appareil « Suivi des colis »
 
-Un appareil par colis, nommé d'après le colis (« Chaussures de course (1Z999AA10123456784) »), à créer dans l'onglet
-**Découverte**. Ses fonctionnalités, toutes en lecture seule :
+Un seul appareil, à créer une fois dans l'onglet **Découverte** de l'intégration. Il porte le nom « Suivi des colis »
+dans la langue choisie, et ses compteurs, en lecture seule et historisés :
 
-| Fonctionnalité   | Contenu                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| Statut           | Pas encore lu, Pas encore connu, Annoncé, En transit, En livraison, À retirer, Problème, Livré |
-| Dernière étape   | Le texte du transporteur, tel qu'il l'envoie                                                   |
-| Lieu             | Le lieu de la dernière étape                                                                   |
-| Date de l'étape  | Date et heure de la dernière étape                                                             |
-| Transporteur     | UPS, DHL Paket, La Poste, Cainiao…                                                             |
-| Livraison prévue | La date annoncée par le transporteur, si elle existe                                           |
+| Compteur     | Ce qu'il compte                                               |
+| ------------ | ------------------------------------------------------------- |
+| En cours     | Les colis pas encore livrés                                   |
+| En livraison | Les colis que le livreur apporte aujourd'hui                  |
+| À retirer    | Les colis qui attendent en point relais ou en consigne        |
+| Problèmes    | Les colis en difficulté (livraison manquée, douane, retard…)  |
+| Livré        | Les colis livrés encore dans la liste, jusqu'à leur archivage |
 
-Un tiret (—) remplace une information que le transporteur ne donne pas. Les noms des fonctionnalités prennent la
-langue choisie au moment de la création de l'appareil.
+Ces compteurs servent dans les scènes, sur le tableau de bord et dans l'historique. Les noms prennent la langue
+choisie au moment de la création de l'appareil.
 
-Quand le colis est archivé, il quitte l'onglet Découverte mais son appareil reste dans Gladys avec ses dernières
-valeurs : supprimez-le quand vous n'en avez plus besoin (Gladys ne laisse pas une intégration supprimer un appareil).
+**Vous venez d'une version 1.0 ?** Elle créait un appareil par colis. Ces appareils restent dans Gladys, mais ne
+reçoivent plus de valeurs : supprimez-les depuis leur page (Gladys ne laisse pas une intégration supprimer un
+appareil), puis créez « Suivi des colis » dans l'onglet Découverte.
 
 ## Le widget
 
@@ -152,9 +144,12 @@ suite. Sinon, l'intégration réessaie 24 heures plus tard.
 | Un colis est livré                 | Le transporteur indique le colis livré (pas pour un colis déjà livré à son ajout).                            |
 | Un colis demande votre attention   | Le colis attend en point relais ou en consigne, ou a un problème (livraison manquée, douane, retard, retour). |
 
-Chaque déclencheur peut se limiter à un colis (vide : tous les colis). « Un colis demande votre attention » peut aussi
-se limiter à un motif : « À retirer » ou « Problème ». Les informations transmises aux actions de la scène : nom du
-colis, numéro, transporteur, statut, dernière étape, lieu et page de suivi (et le motif).
+Les déclencheurs partent pour tous les colis. « Un colis demande votre attention » peut se limiter à un motif :
+« À retirer » ou « Problème ». Les informations transmises aux actions de la scène : nom du colis, numéro,
+transporteur, statut, dernière étape, lieu et page de suivi (et le motif).
+
+Les versions 1.0 proposaient aussi un filtre « Colis », qui listait les appareils des colis : il a disparu avec eux,
+et une scène qui s'en servait part désormais pour chaque colis.
 
 Un déclencheur part une seule fois par changement de statut : un redémarrage de Gladys ou de l'intégration ne le
 relance pas.
@@ -200,8 +195,8 @@ relance pas.
   UTC.
 - **« 10 colis sont déjà suivis »** : le plus ancien colis livré laisse sa place tout seul ; sans colis livré,
   retirez-en un avec « Modifier ».
-- **L'appareil n'affiche rien** : créez-le dans l'onglet Découverte, puis attendez la lecture suivante ou utilisez
-  « Relire les colis maintenant ».
+- **L'appareil n'affiche rien** : créez « Suivi des colis » dans l'onglet Découverte, puis attendez la lecture
+  suivante ou utilisez « Relire les colis maintenant ».
 - Pour plus de détails, passez le niveau des journaux en `debug` (variable `LOG_LEVEL=debug`) : chaque lecture y est
   décrite, sans jamais afficher les clés.
 

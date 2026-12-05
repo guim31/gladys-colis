@@ -17,8 +17,8 @@ This integration is not affiliated with the carriers or 17TRACK.
 ## What it does
 
 - You add, change and remove your parcels **from the "My parcels" widget** of your dashboard: tracking number,
-  delivery postal code, carrier and name ("Running shoes"). The "Track a parcel" action of the configuration or of a
-  scene adds one too, from the subject of a mail for instance.
+  delivery postal code, carrier and name ("Running shoes"). A scene can add a parcel too, from the subject of a mail
+  for instance.
 - The carrier is recognized from the number, or chosen in a list. The postal code is **required for Mondial Relay**
   and helps GLS, DPD, Colis Privé, Geodis, DHL Paket and Bpost.
 - Two sources, each enabled by its free key:
@@ -27,7 +27,8 @@ This integration is not affiliated with the carriers or 17TRACK.
     into one timeline.
 - The status is **the same for every carrier**: registered, in transit, out for delivery, to pick up, problem,
   delivered. The carrier's own text stays visible in the details.
-- Each parcel becomes a **device** in Gladys: status, last event, place, date, carrier and expected delivery date.
+- One device, **"Parcel tracking"**, counts your parcels: on the way, out for delivery, to pick up, with a problem and
+  delivered. Nothing to create or delete parcel by parcel.
 - Three scene triggers (out for delivery, delivered, parcel that needs you) and three scene actions (track a parcel,
   stop tracking a parcel, read my parcels).
 - 10 parcels tracked at most. A delivered parcel is archived on its own after 7 days (adjustable).
@@ -48,23 +49,16 @@ This integration is not affiliated with the carriers or 17TRACK.
 Install the integration from **Integrations → Install from GitHub** with the address
 `https://github.com/guim31/gladys-colis`, then open its configuration.
 
-| Setting                | Default | Role                                                                           |
-| ---------------------- | ------- | ------------------------------------------------------------------------------ |
-| 17TRACK API key        | (empty) | Your 17TRACK key. It never appears in the logs.                                |
-| DHL API key            | (empty) | The API Key of your DHL app. It never appears in the logs.                     |
-| Keep delivered parcels | 7 days  | A delivered parcel is archived after this delay (1 to 30 days).                |
-| Language               | French  | Language of the statuses, of the feature names of new devices and of messages. |
+| Setting                | Default | Role                                                                                     |
+| ---------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| 17TRACK API key        | (empty) | Your 17TRACK key. It never appears in the logs.                                          |
+| DHL API key            | (empty) | The API Key of your DHL app. It never appears in the logs.                               |
+| Keep delivered parcels | 7 days  | A delivered parcel is archived after this delay (1 to 30 days).                          |
+| Language               | French  | Language of the statuses, of the device names (at creation), of the scenes and the logs. |
 
-The configuration actions:
-
-- **Track a parcel**: the tracking number (spaces, dots and dashes are fine) and an optional name. The parcel is
-  read at once. The same number with another name renames the parcel. Then create its device in the **Discover**
-  tab.
-- **Stop tracking a parcel**: by its name or number. Its device stays in Gladys: delete it from the device page.
-- **Read the parcels now**: reads every parcel on the way at once, checks the keys, and shows the 17TRACK quota left
-  and the DHL requests used today.
-
-The "Track a parcel" action has no carrier or postal code: for Mondial Relay, use the widget's "Add" button.
+The configuration has one action left, **Read the parcels now**: it reads every parcel on the way at once, checks the
+keys, and gives the 17TRACK quota left and the DHL requests used today. Parcels are added and changed from the
+widget.
 
 ## Quotas and reading pace
 
@@ -93,25 +87,25 @@ The integration reads each parcel at a pace that follows its status, never beyon
   spaces its requests by 5 seconds, and slows down when many DHL parcels share the day. Once the 240 requests are
   made, the DHL parcels wait for the next day (midnight UTC).
 
-## The devices
+## The "Parcel tracking" device
 
-One device per parcel, named after the parcel ("Running shoes (1Z999AA10123456784)"), to create in the **Discover**
-tab. Its features, all read only:
+One device, to create once in the **Discover** tab of the integration. It is named "Parcel tracking" in the chosen
+language, and its counters, read-only and kept in the history:
 
-| Feature           | Content                                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------------------------- |
-| Status            | Not read yet, Not found yet, Registered, In transit, Out for delivery, To pick up, Problem, Delivered |
-| Last event        | The carrier's text, as it sends it                                                                    |
-| Place             | The place of the last event                                                                           |
-| Event date        | Date and time of the last event                                                                       |
-| Carrier           | UPS, DHL Paket, La Poste, Cainiao…                                                                    |
-| Expected delivery | The date the carrier announces, if any                                                                |
+| Counter          | What it counts                                                   |
+| ---------------- | ---------------------------------------------------------------- |
+| On the way       | The parcels not delivered yet                                    |
+| Out for delivery | The parcels the courier brings today                             |
+| To pick up       | The parcels waiting at a pickup point or a locker                |
+| Problems         | The parcels held up (failed delivery, customs, delay…)           |
+| Delivered        | The delivered parcels still in the list, until they are archived |
 
-A dash (—) stands for what the carrier does not say. The feature names take the language chosen when the device is
-created.
+These counters serve in scenes, on the dashboard and in the history. The names take the language chosen when the
+device is created.
 
-When the parcel is archived, it leaves the Discover tab but its device stays in Gladys with its last values: delete
-it when you no longer need it (Gladys does not let an integration delete a device).
+**Coming from a 1.0 version?** It created one device per parcel. Those devices stay in Gladys but receive no more
+values: delete them from their page (Gladys does not let an integration delete a device), then create "Parcel
+tracking" in the Discover tab.
 
 ## The widget
 
@@ -148,9 +142,12 @@ see "Edit"': choose its carrier with "Edit", it is registered again at once. Oth
 | A parcel is delivered        | The carrier reports the parcel delivered (not for a parcel already delivered when added).                   |
 | A parcel needs you           | The parcel waits at a pickup point or a locker, or has a problem (failed delivery, customs, delay, return). |
 
-Each trigger can be limited to one parcel (empty: every parcel). "A parcel needs you" can also be limited to one
-reason: "To pick up" or "Problem". The information passed to the scene actions: parcel name, number, carrier,
-status, last event, place and tracking page (and the reason).
+The triggers fire for every parcel. "A parcel needs you" can be limited to one reason: "To pick up" or "Problem".
+The information passed to the scene actions: parcel name, number, carrier, status, last event, place and tracking
+page (and the reason).
+
+The 1.0 versions also offered a "Parcel" filter, which listed the devices of the parcels: it went away with them, and
+a scene that used it now fires for every parcel.
 
 A trigger fires once per status change: a restart of Gladys or of the integration does not fire it again.
 
@@ -193,8 +190,8 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
   UTC.
 - **"10 parcels are tracked already"**: the oldest delivered parcel makes room on its own; without a delivered
   parcel, remove one with "Edit".
-- **The device shows nothing**: create it in the Discover tab, then wait for the next reading or use "Read the
-  parcels now".
+- **The device shows nothing**: create "Parcel tracking" in the Discover tab, then wait for the next reading or use
+  "Read the parcels now".
 - For more details, set the log level to `debug` (variable `LOG_LEVEL=debug`): each reading is described there,
   never showing the keys.
 

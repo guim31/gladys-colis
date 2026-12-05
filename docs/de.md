@@ -17,8 +17,8 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
 ## Was die Integration macht
 
 - Du fügst deine Sendungen **im Widget „Meine Sendungen“** deines Dashboards hinzu, änderst und entfernst sie:
-  Sendungsnummer, Postleitzahl der Lieferadresse, Zusteller und Name („Laufschuhe“). Auch die Aktion „Sendung verfolgen“
-  der Konfiguration oder einer Szene fügt eine hinzu, zum Beispiel aus dem Betreff einer Mail.
+  Sendungsnummer, Postleitzahl der Lieferadresse, Zusteller und Name („Laufschuhe“). Auch eine Szene kann eine
+  Sendung hinzufügen, zum Beispiel aus dem Betreff einer Mail.
 - Der Zusteller wird an der Nummer erkannt oder aus einer Liste gewählt. Die Postleitzahl ist **Pflicht für Mondial
   Relay** und hilft bei GLS, DPD, Colis Privé, Geodis, DHL Paket und Bpost.
 - Zwei Quellen, jede mit ihrem kostenlosen Schlüssel:
@@ -27,8 +27,8 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
     einem einzigen Verlauf zusammen.
 - Der Status ist **für alle Zusteller gleich**: angekündigt, unterwegs, in Zustellung, abholbereit, Problem,
   zugestellt. Der Originaltext des Zustellers bleibt in den Details sichtbar.
-- Jede Sendung wird ein **Gerät** in Gladys: Status, letzter Schritt, Ort, Datum, Zusteller und voraussichtliches
-  Zustelldatum.
+- Ein einziges Gerät, **„Sendungsverfolgung“**, zählt deine Sendungen: unterwegs, in Zustellung, abholbereit, mit
+  Problem und zugestellt. Nichts pro Sendung anzulegen oder zu löschen.
 - Drei Szenen-Auslöser (in Zustellung, zugestellt, Sendung braucht dich) und drei Szenen-Aktionen (Sendung verfolgen,
   Sendung nicht mehr verfolgen, meine Sendungen lesen).
 - Höchstens 10 verfolgte Sendungen. Eine zugestellte Sendung wird nach 7 Tagen von selbst archiviert (einstellbar).
@@ -50,24 +50,16 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
 Installiere die Integration über **Integrationen → Von GitHub installieren** mit der Adresse
 `https://github.com/guim31/gladys-colis` und öffne dann ihre Konfiguration.
 
-| Einstellung                    | Standard    | Zweck                                                                       |
-| ------------------------------ | ----------- | --------------------------------------------------------------------------- |
-| 17TRACK-API-Schlüssel          | (leer)      | Dein 17TRACK-Schlüssel. Er erscheint nie in den Protokollen.                |
-| DHL-API-Schlüssel              | (leer)      | Der API Key deiner DHL-App. Er erscheint nie in den Protokollen.            |
-| Zugestellte Sendungen behalten | 7 Tage      | Eine zugestellte Sendung wird nach dieser Frist archiviert (1 bis 30 Tage). |
-| Sprache                        | Französisch | Sprache der Status, der Funktionsnamen neuer Geräte und der Meldungen.      |
+| Einstellung                    | Standard    | Zweck                                                                                    |
+| ------------------------------ | ----------- | ---------------------------------------------------------------------------------------- |
+| 17TRACK-API-Schlüssel          | (leer)      | Dein 17TRACK-Schlüssel. Er erscheint nie in den Protokollen.                             |
+| DHL-API-Schlüssel              | (leer)      | Der API Key deiner DHL-App. Er erscheint nie in den Protokollen.                         |
+| Zugestellte Sendungen behalten | 7 Tage      | Eine zugestellte Sendung wird nach dieser Frist archiviert (1 bis 30 Tage).              |
+| Sprache                        | Französisch | Sprache der Status, der Gerätenamen (bei der Erstellung), der Szenen und der Protokolle. |
 
-Die Aktionen der Konfiguration:
-
-- **Sendung verfolgen**: die Sendungsnummer (Leerzeichen, Punkte und Bindestriche sind erlaubt) und ein optionaler
-  Name. Die Sendung wird sofort gelesen. Dieselbe Nummer mit einem anderen Namen benennt die Sendung um. Lege danach
-  ihr Gerät im Tab **Entdecken** an.
-- **Sendung nicht mehr verfolgen**: nach Name oder Nummer. Das Gerät bleibt in Gladys: Lösche es auf der Geräteseite.
-- **Sendungen jetzt lesen**: liest sofort jede Sendung unterwegs, prüft die Schlüssel und zeigt das verbleibende
-  17TRACK-Kontingent und die heute verbrauchten DHL-Abfragen.
-
-„Sendung verfolgen“ hat weder Zusteller noch Postleitzahl: Für Mondial Relay nimm die Schaltfläche „Hinzufügen“
-des Widgets.
+Die Konfiguration hat nur noch eine Aktion: **Sendungen jetzt lesen** liest sofort jede Sendung unterwegs, prüft
+die Schlüssel und zeigt das verbleibende 17TRACK-Kontingent und die heute verbrauchten DHL-Abfragen. Sendungen werden
+im Widget hinzugefügt und geändert.
 
 ## Kontingente und Lesetakt
 
@@ -99,25 +91,25 @@ Die Integration liest jede Sendung in einem Takt, der ihrem Status folgt, ohne j
   240 pro Tag auf, hält 5 Sekunden Abstand und verlangsamt den Takt, wenn sich viele DHL-Sendungen den Tag teilen.
   Sind die 240 Abfragen erreicht, warten die DHL-Sendungen bis zum nächsten Tag (Mitternacht UTC).
 
-## Die Geräte
+## Das Gerät „Sendungsverfolgung“
 
-Ein Gerät pro Sendung, nach der Sendung benannt („Laufschuhe (00340434292135100186)“), im Tab **Entdecken**
-anzulegen. Seine Funktionen, alle nur lesend:
+Ein einziges Gerät, einmal im Tab **Entdecken** der Integration anzulegen. Es heißt „Sendungsverfolgung“ in der
+gewählten Sprache, und seine Zähler sind schreibgeschützt und mit Verlauf:
 
-| Funktion                    | Inhalt                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Status                      | Nicht gelesen, Noch unbekannt, Angekündigt, Unterwegs, In Zustellung, Abholbereit, Problem, Zugestellt |
-| Letzter Schritt             | Der Text des Zustellers, wie er ihn sendet                                                             |
-| Ort                         | Der Ort des letzten Schritts                                                                           |
-| Datum des Schritts          | Datum und Uhrzeit des letzten Schritts                                                                 |
-| Zusteller                   | DHL Paket, Deutsche Post, UPS, Cainiao…                                                                |
-| Voraussichtliche Zustellung | Das vom Zusteller angekündigte Datum, falls vorhanden                                                  |
+| Zähler        | Was er zählt                                                                 |
+| ------------- | ---------------------------------------------------------------------------- |
+| Unterwegs     | Die noch nicht zugestellten Sendungen                                        |
+| In Zustellung | Die Sendungen, die der Fahrer heute bringt                                   |
+| Abholbereit   | Die Sendungen, die an einer Abholstelle oder Packstation warten              |
+| Probleme      | Die aufgehaltenen Sendungen (Zustellung gescheitert, Zoll, Verspätung…)      |
+| Zugestellt    | Die zugestellten Sendungen, die noch in der Liste sind, bis zur Archivierung |
 
-Ein Strich (—) steht für eine Angabe, die der Zusteller nicht macht. Die Funktionsnamen nehmen die Sprache an, die
-beim Anlegen des Geräts eingestellt ist.
+Diese Zähler dienen in Szenen, auf dem Dashboard und im Verlauf. Die Namen nehmen die Sprache an, die beim Anlegen
+des Geräts gewählt ist.
 
-Wird die Sendung archiviert, verlässt sie den Tab „Entdecken“, aber ihr Gerät bleibt mit seinen letzten Werten in
-Gladys: Lösche es, wenn du es nicht mehr brauchst (Gladys lässt eine Integration kein Gerät löschen).
+**Kommst du von einer Version 1.0?** Dort hatte jede Sendung ein eigenes Gerät. Diese Geräte bleiben in Gladys,
+bekommen aber keine Werte mehr: Lösche sie auf ihrer Seite (Gladys lässt eine Integration kein Gerät löschen) und lege
+dann „Sendungsverfolgung“ im Tab Entdecken an.
 
 ## Das Widget
 
@@ -157,9 +149,12 @@ versucht es die Integration 24 Stunden später erneut.
 | Eine Sendung ist zugestellt    | Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).                                  |
 | Eine Sendung braucht dich      | Die Sendung wartet an einer Abholstelle oder Packstation oder hat ein Problem (Zustellung gescheitert, Zoll, Verspätung, Rücksendung). |
 
-Jeder Auslöser lässt sich auf eine Sendung beschränken (leer: alle Sendungen). „Eine Sendung braucht dich“ lässt sich
-auch auf einen Grund beschränken: „Abholbereit“ oder „Problem“. Die an die Szenen-Aktionen übergebenen Angaben: Name
-der Sendung, Nummer, Zusteller, Status, letzter Schritt, Ort und Verfolgungsseite (und der Grund).
+Die Auslöser feuern für alle Sendungen. „Eine Sendung braucht dich“ lässt sich auf einen Grund beschränken:
+„Abholbereit“ oder „Problem“. Die an die Szenen-Aktionen übergebenen Angaben: Name der Sendung, Nummer, Zusteller,
+Status, letzter Schritt, Ort und Verfolgungsseite (und der Grund).
+
+Die Versionen 1.0 boten auch einen Filter „Sendung“, der die Geräte der Sendungen auflistete: Er ist mit ihnen
+verschwunden, und eine Szene, die ihn nutzte, feuert jetzt für jede Sendung.
 
 Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der Integration löst ihn nicht erneut aus.
 
@@ -203,8 +198,8 @@ Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der 
   Mitternacht UTC weiter.
 - **„Es werden schon 10 Sendungen verfolgt“**: Die älteste zugestellte Sendung macht von selbst Platz; ohne
   zugestellte Sendung entferne eine mit „Bearbeiten“.
-- **Das Gerät zeigt nichts**: Lege es im Tab „Entdecken“ an und warte auf die nächste Abfrage oder nutze „Sendungen
-  jetzt lesen“.
+- **Das Gerät zeigt nichts**: Lege „Sendungsverfolgung“ im Tab Entdecken an und warte auf das nächste Lesen oder nutze
+  „Sendungen jetzt lesen“.
 - Für mehr Details stelle die Protokollstufe auf `debug` (Variable `LOG_LEVEL=debug`): Jedes Lesen wird dort
   beschrieben, ohne je die Schlüssel zu zeigen.
 
