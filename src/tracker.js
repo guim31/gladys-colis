@@ -1097,6 +1097,7 @@ export class Tracker {
       throw new UserError(frOnly(`${existing.name} est déjà suivi : utilisez « Modifier ».`));
     }
     const { parcel } = await this.track(values.number, values.name, { carrierKey, postalCode });
+    this.forgetEditing(); // another action sent: "Edit <name>" leaves, like after an edit
     const status = STATUS_LABELS.fr[parcel.status] ?? STATUS_LABELS.fr.pending;
     return `${parcel.name} ajouté (${status.toLowerCase()}).`;
   }
@@ -1158,7 +1159,7 @@ export class Tracker {
       logger.info(`Parcel ${parcel.number} renamed ${name}`);
     }
     const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
-    this.editing = null;
+    this.forgetEditing();
     if (!renamed && !reread) {
       return frOnly(`Rien à modifier pour ${parcel.name}.`);
     }
@@ -1169,12 +1170,17 @@ export class Tracker {
     return `${parcel.name} modifié.`;
   }
 
-  /** The widget's "Delete" button: stops tracking the chosen parcel. */
+  /** The "Stop tracking this parcel" box of "Edit <name>". */
   async removeFromWidget(values = {}) {
     if (this.editing?.number === values.parcel) {
-      this.editing = null;
+      this.forgetEditing();
     }
     return this.untrackAction({ parcel: values.parcel });
+  }
+
+  forgetEditing() {
+    this.editing = null;
+    clearTimeout(this.editingTimer);
   }
 
   /**

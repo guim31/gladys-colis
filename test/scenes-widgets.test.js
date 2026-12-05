@@ -234,6 +234,12 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION]);
   await act(CHOOSE_ACTION, { parcel: '48213067' });
 
+  // "Add" sent: the parcel chosen for "Edit <name>" is forgotten too.
+  await act(ADD_ACTION, { number: 'RR123456785FR', name: 'Livre' });
+  widget = await content();
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION]);
+  await act(CHOOSE_ACTION, { parcel: '48213067' });
+
   const values = { postal_code: '31000', carrier: 'mondial_relay', name: '48213067' };
   const same = await act(EDIT_ACTION, values, { parcel: '48213067' });
   assert.match(JSON.stringify(same.data), /Rien à modifier/);
@@ -250,7 +256,7 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   assert.match(JSON.stringify(edited.data), /Lampe modifié/);
   assert.equal(registers(), before + 1); // registered again with the new postal code
   widget = await content();
-  assert.equal(listOf(widget).items[0].title, 'Lampe · Mondial Relay');
+  assert.ok(listOf(widget).items.some((item) => item.title === 'Lampe · Mondial Relay'));
 
   // The carrier alone: changed on the registration, no quota spent.
   const edit = (carrier) =>
@@ -274,5 +280,9 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   );
   assert.match(JSON.stringify(stopped.data), /Lampe n'est plus suivi/);
   widget = await content();
-  assert.deepEqual(keys(), [ADD_ACTION]);
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION]);
+  assert.deepEqual(
+    listOf(widget).items.map((item) => item.title),
+    ['Livre'],
+  );
 });
