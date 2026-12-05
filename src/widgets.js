@@ -19,7 +19,6 @@ import { frOnly, WIDGET_KEY } from './tracker.js';
 export const ADD_ACTION = 'add_parcel';
 export const CHOOSE_ACTION = 'choose_parcel';
 export const EDIT_ACTION = 'edit_parcel';
-export const REMOVE_ACTION = 'remove_parcel';
 
 // "2 colis non affichés : 1 en transit, 1 livré." (French only for now)
 const HIDDEN_PHRASES = {
@@ -127,9 +126,9 @@ export function editButton(parcel, language) {
 // The four statuses that call for the user, with the colours of their badges.
 const TILES = [
   { status: 'awaiting_pickup', label: 'À retirer', icon: 'map-pin' },
-  { status: 'problem', label: 'Problème', icon: 'alert-triangle' },
   { status: 'out_for_delivery', label: 'En livraison', icon: 'truck' },
   { status: 'in_transit', label: 'En transit', icon: 'send' },
+  { status: 'problem', label: 'Problème', icon: 'alert-triangle' },
 ];
 
 /** "Tracking summary" setting: how many parcels in each status that calls for the user. */
@@ -145,13 +144,6 @@ export const summaryTiles = (parcels) =>
 /** The widget setting, on unless switched off (absent in older dashboards). */
 export const showsTiles = (settings) =>
   settings?.summary_tiles !== false && settings?.summary_tiles !== 'false';
-
-export const removeButton = (parcels) => ({
-  type: 'button',
-  label: frOnly('Supprimer'),
-  icon: 'trash-2',
-  action: { key: REMOVE_ACTION, fields: [parcelField(parcels)] },
-});
 
 /** The "Add" button and its form (Gladys 5.2+): number, postal code, carrier, name. */
 export function addButton(language) {
@@ -302,7 +294,7 @@ export const WIDGETS = {
       const editing = tracker.editingParcel();
       // Budget of the core: 8 components. The line under the list comes last
       // so that it is the one dropped while "Edit <name>" is shown with the
-      // tiles; with them, "Delete" is the box of the "Edit <name>" form.
+      // tiles. Deleting is the box of the "Edit <name>" form.
       const components = [
         ...(tiles ? summaryTiles(parcels) : []),
         {
@@ -312,7 +304,6 @@ export const WIDGETS = {
         },
         button,
         chooseButton(listed),
-        ...(tiles ? [] : [removeButton(listed)]),
         ...(editing ? [editButton(editing, language)] : []),
       ];
       const lines = [];
@@ -333,7 +324,6 @@ export const WIDGETS = {
         [ADD_ACTION]: () => tracker.addFromWidget(values),
         [CHOOSE_ACTION]: () => tracker.chooseForEdit(values),
         [EDIT_ACTION]: () => tracker.editFromWidget(params, values),
-        [REMOVE_ACTION]: () => tracker.removeFromWidget(values),
       };
       if (!handlers[actionKey]) {
         return undefined;

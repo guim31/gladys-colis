@@ -539,6 +539,8 @@ export class Tracker {
             });
             if (accepted.has(parcel.number)) {
               logger.debug(`${parcel.name}: registered on 17TRACK`);
+            } else if (parcel.carrierKey) {
+              await this.forceCarrier(parcel);
             }
           } else if (seventeen.QUOTA_CODES.has(code)) {
             throw new SourceError(seventeen.SOURCE, ERROR_KINDS.QUOTA, {
@@ -1041,6 +1043,19 @@ export class Tracker {
   }
 
   /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
+  /**
+   * A number 17TRACK already knew (added earlier without a carrier, or on its
+   * website) keeps that registration, without the carrier the user chose:
+   * set it there (no quota).
+   */
+  async forceCarrier(parcel) {
+    if (await this.changeCarrierOnSeventeen(parcel, CARRIERS[parcel.carrierKey].code)) {
+      logger.info(`${parcel.name}: carrier set to ${parcel.carrierKey} on 17TRACK`);
+    } else {
+      logger.info(`${parcel.name}: 17TRACK already had this number and kept its carrier`);
+    }
+  }
+
   async changeCarrierOnSeventeen(parcel, code) {
     if (!this.usable(SOURCES.SEVENTEEN)) {
       return false;
