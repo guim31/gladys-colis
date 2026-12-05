@@ -19,8 +19,14 @@ export const CARRIERS = {
   mondial_relay: { name: 'Mondial Relay', code: 100304, postalCode: 'required' },
   chronopost: { name: 'Chronopost', code: 100273 },
   colissimo: { name: 'Colissimo (La Poste)', code: 6051 },
+  asendia: { name: 'Asendia', code: 100029 },
+  tnt_fr: { name: 'TNT', code: 100241 },
   gls_fr: { name: 'GLS', code: 101272, postalCode: 'optional' },
   dpd_fr: { name: 'DPD', code: 100072, postalCode: 'optional' },
+  dhl_paket: { name: 'DHL Paket', code: 7041, postalCode: 'optional' },
+  hermes: { name: 'Hermes', code: 100018 },
+  bpost: { name: 'Bpost', code: 2061, postalCode: 'optional' },
+  correos: { name: 'Correos', code: 19181 },
   amazon_fr: { name: 'Amazon', code: 101001 },
   ups: { name: 'UPS', code: 100002 },
   fedex: { name: 'FedEx', code: 100003 },
@@ -28,9 +34,20 @@ export const CARRIERS = {
 };
 
 const LOCAL = {
-  fr: ['vinted_go', 'relais_colis', 'colis_prive', 'mondial_relay', 'chronopost', 'colissimo'],
+  fr: [
+    'vinted_go',
+    'relais_colis',
+    'colis_prive',
+    'mondial_relay',
+    'chronopost',
+    'colissimo',
+    'asendia',
+    'tnt_fr',
+  ],
 };
-const EUROPE = ['gls_fr', 'dpd_fr'];
+// PostNL is left out: 17TRACK requires its destination country besides the
+// postal code, and v2.2 `register` carries a single `param`.
+const EUROPE = ['gls_fr', 'dpd_fr', 'dhl_paket', 'hermes', 'bpost', 'correos'];
 const WORLD = ['amazon_fr', 'ups', 'fedex', 'dhl_express'];
 
 /** Carrier keys in the form's order for a language. */

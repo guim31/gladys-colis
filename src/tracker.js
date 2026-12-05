@@ -424,7 +424,8 @@ export class Tracker {
       }
       // Without 17TRACK, DHL is the only source: it gets every number.
       // A carrier chosen by the user other than DHL goes to 17TRACK.
-      const otherCarrier = parcel.carrierKey !== null && parcel.carrierKey !== 'dhl_express';
+      const otherCarrier =
+        parcel.carrierKey !== null && !['dhl_express', 'dhl_paket'].includes(parcel.carrierKey);
       const wantsDhl =
         parcel.source === SOURCES.DHL ||
         (parcel.source === null &&
