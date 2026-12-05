@@ -155,10 +155,6 @@ test('a delivered parcel is never read again, then archived after the days kept'
   await after(w, DAY);
   assert.equal(parcel(w, NUMBERS.dhlTransit), undefined, 'archived after 3 days');
   assert.equal(w.tracker.archive[0].number, NUMBERS.dhlTransit);
-  assert.ok(
-    !w.fake.discoveredDevices.some((d) => d.external_id.endsWith(NUMBERS.dhlTransit)),
-    'its device leaves the Discover tab',
-  );
 });
 
 test('an archived parcel tracked again comes back without a new 17TRACK registration', async (t) => {
@@ -306,37 +302,41 @@ test('the states refresh on the container timer, without onPoll', async (t) => {
   const w = await world(t, { timers: true, config: { dhl_key: '' } });
   const onPoll = t.mock.method(w.gladys.handlers, 'poll');
   await track(w, NUMBERS.inTransit);
-  const device = await createDevice(w, NUMBERS.inTransit);
-  const status = featureId(device, 'status');
-  assert.equal(w.fake.lastState(status), 'En transit');
+  const device = await createDevice(w);
+  const outForDelivery = featureId(device, 'out_for_delivery');
+  assert.equal(w.fake.lastState(outForDelivery), 0);
   w.api.seventeen.answers[NUMBERS.inTransit] = 'out-for-delivery';
   for (let minute = 0; minute < 60; minute += 1) {
     w.clock.advance(TICK_MS);
     t.mock.timers.tick(TICK_MS);
     await w.tracker.cycle;
   }
-  assert.equal(w.fake.lastState(status), 'En livraison');
+  assert.equal(w.fake.lastState(outForDelivery), 1);
   assert.equal(onPoll.mock.callCount(), 0, 'Gladys never polled');
 });
 
-test('a created device gets all its states at once, then only the changes', async (t) => {
+test('the "Parcel tracking" device gets its five counters at once, then only the changes', async (t) => {
   const w = await world(t, { config: { language: 'en' } });
   await track(w, NUMBERS.dhlTransit, 'Book');
-  const device = await createDevice(w, NUMBERS.dhlTransit);
-  const states = () => w.fake.states.filter((s) => s.device_feature_external_id.includes(':0034'));
-  assert.equal(states().length, 6);
-  assert.equal(w.fake.lastState(featureId(device, 'status')), 'In transit');
-  assert.equal(w.fake.lastState(featureId(device, 'carrier')), 'DHL Paket');
-  assert.equal(w.fake.lastState(featureId(device, 'location')), 'Germany');
-  assert.equal(w.fake.lastState(featureId(device, 'eta')), 'Thursday, October 15');
-  assert.match(w.fake.lastState(featureId(device, 'event')), /parcel center/);
+  await track(w, NUMBERS.awaitingPickup, 'Lamp');
+  await track(w, NUMBERS.delivered, 'Rug');
+  const device = await createDevice(w);
+  const counter = (key) => w.fake.lastState(featureId(device, key));
+  assert.equal(w.fake.states.length, 5);
+  assert.equal(counter('in_progress'), 2);
+  assert.equal(counter('out_for_delivery'), 0);
+  assert.equal(counter('awaiting_pickup'), 1);
+  assert.equal(counter('problems'), 0);
+  assert.equal(counter('delivered'), 1, 'delivered, still in the list');
   await after(w, HOUR);
-  assert.equal(states().length, 6, 'nothing changed, nothing sent');
+  assert.equal(w.fake.states.length, 5, 'nothing changed, nothing sent');
   w.api.dhl.answers[NUMBERS.dhlTransit] = 'out-for-delivery';
   await after(w, HOUR);
-  const sent = states().slice(6);
-  assert.ok(sent.length >= 3 && sent.length < 6, 'only the changed features');
-  assert.ok(sent.some((s) => s.text === 'Out for delivery'));
+  assert.deepEqual(
+    w.fake.states.slice(5).map((s) => [s.device_feature_external_id, s.state]),
+    [[featureId(device, 'out_for_delivery'), 1]],
+    'only the changed counter',
+  );
 });
 
 test('an unchanged state is published again after 12 hours (heartbeat)', async (t) => {
@@ -344,9 +344,9 @@ test('an unchanged state is published again after 12 hours (heartbeat)', async (
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-14T08:00:00Z') });
   const w = await world(t, { config: { dhl_key: '' } });
   await track(w, NUMBERS.awaitingPickup);
-  const device = await createDevice(w, NUMBERS.awaitingPickup);
-  const status = featureId(device, 'status');
-  const count = () => w.fake.states.filter((s) => s.device_feature_external_id === status).length;
+  const device = await createDevice(w);
+  const pickup = featureId(device, 'awaiting_pickup');
+  const count = () => w.fake.states.filter((s) => s.device_feature_external_id === pickup).length;
   assert.equal(count(), 1);
   for (let elapsed = 0; elapsed < HEARTBEAT_MS; elapsed += 2 * HOUR) {
     t.mock.timers.tick(2 * HOUR);
@@ -355,7 +355,7 @@ test('an unchanged state is published again after 12 hours (heartbeat)', async (
   assert.equal(count(), 2);
 });
 
-test('states are not sent for a parcel whose device is not created', async (t) => {
+test('no state is sent before the "Parcel tracking" device is created', async (t) => {
   const w = await world(t);
   await track(w, NUMBERS.dhlTransit);
   assert.deepEqual(w.fake.states, []);
@@ -434,22 +434,21 @@ test('track renames a parcel already tracked, untrack removes it from 17TRACK to
   const w = await world(t, { config: { dhl_key: '' } });
   await track(w, NUMBERS.inTransit);
   const renamed = await track(w, 'rr 1234-5678 5cn', 'Lamp');
-  assert.match(renamed.data.message.en, /renamed Lamp/);
+  assert.deepEqual([renamed.data.outputs.name, renamed.data.outputs.added], ['Lamp', 0]);
   assert.equal(w.tracker.parcels.size, 1);
-  const removed = await w.fake.action('untrack_parcel', { parcel: 'lamp' });
-  assert.match(removed.data.message.fr, /Lamp n'est plus suivi/);
+  const removed = await w.fake.sceneAction('untrack_parcel', { parcel: 'lamp' });
+  assert.deepEqual(removed.data.outputs, { removed: 1, name: 'Lamp' });
   assert.equal(w.tracker.parcels.size, 0);
   assert.equal(w.api.seventeenCalls('deletetrack', NUMBERS.inTransit), 1);
-  const unknown = await w.fake.action('untrack_parcel', { parcel: 'nothing' });
-  assert.equal(unknown.success, false);
-  assert.match(unknown.error.en, /No tracked parcel/);
+  const unknown = await w.fake.sceneAction('untrack_parcel', { parcel: 'nothing' });
+  assert.deepEqual(unknown.data.outputs, { removed: 0, name: '' });
 });
 
-test('an invalid number is refused with its explanation, in every language', async (t) => {
+test('an invalid number is refused with its explanation', async (t) => {
   const w = await world(t);
-  const ack = await track(w, 'hello');
+  const ack = await add(w, 'hello');
   assert.equal(ack.success, false);
-  assert.match(ack.error.de, /ist keine Sendungsnummer/);
+  assert.match(ack.error, /« hello » n'est pas un numéro de suivi/);
   assert.equal(w.tracker.parcels.size, 0);
 });
 
@@ -458,9 +457,9 @@ test(`${MAX_PARCELS} parcels at most`, async (t) => {
   for (let i = 0; i < MAX_PARCELS; i += 1) {
     await track(w, `XX${String(i).padStart(9, '0')}YY`);
   }
-  const ack = await track(w, 'XX999999999YY');
+  const ack = await add(w, 'XX999999999YY');
   assert.equal(ack.success, false);
-  assert.match(ack.error.en, /remove one first/);
+  assert.match(ack.error, /retirez-en un d'abord/);
 });
 
 test(`beyond ${MAX_PARCELS} stored parcels (up to 1.0: 40), the delivered then the oldest are archived`, async (t) => {
@@ -507,20 +506,14 @@ test('"Read the parcels now" without parcels checks both keys', async (t) => {
   assert.equal(w.api.seventeenCalls('getquota'), 1);
 });
 
-test('the language of the configuration renames the features of new devices', async (t) => {
+test('the language of the configuration names the device and its counters', async (t) => {
   const w = await world(t, { config: { language: 'de' } });
   await track(w, NUMBERS.dhlTransit);
   const device = w.fake.discoveredDevices[0];
+  assert.equal(device.name, 'Sendungsverfolgung');
   assert.deepEqual(
     device.features.map((f) => f.name),
-    [
-      'Status',
-      'Letzter Schritt',
-      'Ort',
-      'Datum des Schritts',
-      'Zusteller',
-      'Voraussichtliche Zustellung',
-    ],
+    ['Unterwegs', 'In Zustellung', 'Abholbereit', 'Probleme', 'Zugestellt'],
   );
   assert.equal(w.api.requests.find((r) => r.host === 'api-eu.dhl.com').language, 'de');
 });

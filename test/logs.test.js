@@ -27,8 +27,7 @@ async function busyWorld(t) {
   t.after(() => w.app.stop());
   await track(w, NUMBERS.inTransit, 'Lamp');
   await track(w, NUMBERS.dhlTransit, 'Shoes');
-  await createDevice(w, NUMBERS.inTransit);
-  await createDevice(w, NUMBERS.dhlTransit);
+  await createDevice(w);
   return w;
 }
 
@@ -110,7 +109,7 @@ test('a user action is one info line', async (t) => {
   const w = await busyWorld(t);
   const lines = captureLogs(t, 'info');
   await track(w, NUMBERS.problem, 'Letter');
-  await w.fake.action('untrack_parcel', { parcel: 'Letter' });
+  await w.fake.sceneAction('untrack_parcel', { parcel: 'Letter' });
   assert.deepEqual(lines.map(strip), [
     '[INFO] [colis] Parcel Letter added',
     '[INFO] [colis] Parcel Letter removed',
