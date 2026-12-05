@@ -34,7 +34,7 @@ import { CONNECTION, ERRORS, MESSAGES, PHRASES, pick, SENTENCES, STATUS_LABELS }
 const logger = createLogger({ name: 'colis' });
 
 export const WIDGET_KEY = 'parcels';
-const EDITING_MS = 15 * 60_000;
+const EDITING_MS = 3 * 60_000;
 export const TICK_MS = 60_000;
 export const HEARTBEAT_MS = 12 * 3_600_000;
 export const QUOTA_PAUSE_MS = 3_600_000;
@@ -244,6 +244,7 @@ export class Tracker {
 
   async stop() {
     clearInterval(this.timer);
+    clearTimeout(this.editingTimer);
     this.timer = null;
     await this.cycle?.catch(() => {});
     await this.store.flush();
@@ -1088,8 +1089,11 @@ export class Tracker {
   /**
    * The parcel chosen with the widget's "Edit" button, whose own pre-filled
    * form the widget then shows (the core builds a form before any choice, so
-   * it cannot pre-fill one for the parcel chosen in it). Forgotten after 15
-   * minutes, after the edit, or when the parcel leaves.
+   * it cannot pre-fill one for the parcel chosen in it). Forgotten after the
+   * edit, when the parcel leaves, or after 3 minutes: the core does not tell
+   * when the user closes the form without sending it, so a timer refreshes
+   * the widget then (not sooner: the core refuses an action no longer in the
+   * content, which would fail a form still being filled).
    */
   editingParcel() {
     const { number, at } = this.editing ?? {};
@@ -1104,6 +1108,11 @@ export class Tracker {
       throw new UserError(frOnly("Ce colis n'est plus suivi."));
     }
     this.editing = { number: parcel.number, at: this.now() };
+    clearTimeout(this.editingTimer);
+    if (this.timers) {
+      this.editingTimer = setTimeout(() => this.refreshWidget(), EDITING_MS + 1000);
+      this.editingTimer.unref?.();
+    }
     return frOnly(`Touchez « Modifier ${parcel.name} » pour le modifier.`);
   }
 
@@ -1112,6 +1121,9 @@ export class Tracker {
     const parcel = this.parcels.get(params.parcel);
     if (!parcel) {
       throw new UserError(frOnly("Ce colis n'est plus suivi."));
+    }
+    if (values.remove === true) {
+      return this.removeFromWidget({ parcel: parcel.number });
     }
     const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
     const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';

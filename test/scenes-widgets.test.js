@@ -75,6 +75,8 @@ test('read_parcels: a sentence and the counts', async (t) => {
   });
 });
 
+const listOf = (content) => content.components.find((c) => c.type === 'card-list');
+
 test('the widget lists the parcels, what needs the user first, valid for the core', async (t) => {
   const w = await world(t);
   await track(w, NUMBERS.inTransit, 'Lamp');
@@ -85,7 +87,7 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
     assert.equal(ack.success, true);
     const content = ack.data.content;
     assert.doesNotThrow(() => validateWidgetContent(content), language);
-    const [list] = content.components;
+    const list = listOf(content);
     assert.deepEqual(
       list.items.map((item) => item.title),
       ['Shoes · DHL Paket', 'Lamp · La Poste', 'Book · USPS'],
@@ -93,7 +95,18 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
     assert.ok(list.items.every((item) => item.links[0].url.startsWith('https://')));
   }
   const fr = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
-  const shoes = fr.components[0].items[0];
+  // The summary tiles first, coloured like the badges of the list.
+  assert.deepEqual(
+    fr.components.slice(0, 4).map((c) => [c.type, c.label.fr, c.value, c.color]),
+    [
+      ['value', 'À retirer', 0, 'warning'],
+      ['value', 'Problème', 0, 'danger'],
+      ['value', 'En livraison', 1, 'info'],
+      ['value', 'En transit', 1, 'primary'],
+    ],
+  );
+  const shoes = listOf(fr).items[0];
+  assert.equal(shoes.badge.color, fr.components[2].color);
   assert.equal(shoes.badge.text, 'En livraison');
   assert.match(shoes.subtitle, /^The shipment has been loaded onto the delivery vehicle/);
   assert.match(
@@ -115,15 +128,15 @@ test('the widget: empty list, too many parcels, a source problem', async (t) => 
   await track(w, NUMBERS.dhlTransit);
   const content = (await w.fake.widgetGet('parcels', { language: 'en' })).data.content;
   assert.doesNotThrow(() => validateWidgetContent(content));
-  assert.equal(content.components[0].items.length, MAX_ITEMS);
-  assert.deepEqual(
-    content.components.slice(1, 3).map((c) => c.text),
-    [
-      '2 colis non affichés : 1 en transit, 1 pas encore lu.',
-      'DHL refuses the API key: check it in the configuration.',
-    ],
-  );
-  assert.equal(content.components.at(-1).type, 'button');
+  assert.equal(listOf(content).items.length, MAX_ITEMS);
+  // One line, under the list (a caption would be shown above it), and last:
+  // the component the core drops first when "Edit <name>" fills the budget.
+  assert.deepEqual(content.components.at(-1), {
+    type: 'text',
+    variant: 'body',
+    text: '2 colis non affichés : 1 en transit, 1 pas encore lu. DHL refuses the API key: check it in the configuration.',
+  });
+  assert.equal(content.components.filter((c) => c.type === 'text').length, 1);
 });
 
 test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with the carrier', async (t) => {
@@ -155,7 +168,7 @@ test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with th
   assert.deepEqual(register.body, [{ number: '48213067', carrier: 100304, param: '31000' }]);
   const list = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
   assert.equal(
-    list.components[0].items[0].links[0].url,
+    listOf(list).items[0].links[0].url,
     'https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=48213067&codePostal=31000',
   );
 });
@@ -175,8 +188,8 @@ test('the widget is refreshed when a parcel changes', async (t) => {
 test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t) => {
   const w = await world(t, { config: { language: 'fr' } });
   const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
-  const content = async () => {
-    const value = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  const content = async (settings) => {
+    const value = (await w.fake.widgetGet('parcels', { language: 'fr', settings })).data.content;
     assert.doesNotThrow(() => validateWidgetContent(value));
     return value;
   };
@@ -184,14 +197,19 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   const twice = await act(ADD_ACTION, { number: '48213067', name: 'Autre' });
   assert.match(JSON.stringify(twice.data), /déjà suivi : utilisez « Modifier »/);
   let widget = await content();
-  assert.equal(widget.components[0].items[0].title, '48213067 · Mondial Relay');
+  assert.equal(listOf(widget).items[0].title, '48213067 · Mondial Relay');
   const keys = () => widget.components.filter((c) => c.type === 'button').map((c) => c.action.key);
+  // With the summary tiles, "Delete" is the box of the "Edit <name>" form;
+  // without them, a button of its own.
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION]);
+  widget = await content({ summary_tiles: false });
+  assert.equal(widget.components[0].type, 'card-list');
   assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION, REMOVE_ACTION]);
 
   const chosen = await act(CHOOSE_ACTION, { parcel: '48213067' });
   assert.match(JSON.stringify(chosen.data), /Touchez « Modifier 48213067 »/);
   widget = await content();
-  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION, REMOVE_ACTION, EDIT_ACTION]);
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION, EDIT_ACTION]);
   const form = widget.components.at(-1);
   assert.deepEqual(form.action.params, { parcel: '48213067' });
   assert.deepEqual(
@@ -200,14 +218,20 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
       ['postal_code', '31000'],
       ['carrier', 'mondial_relay'],
       ['name', '48213067'],
+      ['remove', false],
     ],
   );
+  // Closed without sending it: the core does not say so, the choice expires.
+  w.clock.advance(3 * 60_000);
+  widget = await content();
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION]);
+  await act(CHOOSE_ACTION, { parcel: '48213067' });
 
   const values = { postal_code: '31000', carrier: 'mondial_relay', name: '48213067' };
   const same = await act(EDIT_ACTION, values, { parcel: '48213067' });
   assert.match(JSON.stringify(same.data), /Rien à modifier/);
   widget = await content();
-  assert.equal(keys().length, 3); // the pre-filled form leaves after the edit
+  assert.equal(keys().length, 2); // the pre-filled form leaves after the edit
 
   const registers = () => w.api.requests.filter((r) => r.endpoint === 'register').length;
   const before = registers();
@@ -219,7 +243,7 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   assert.match(JSON.stringify(edited.data), /Lampe modifié/);
   assert.equal(registers(), before + 1); // registered again with the new postal code
   widget = await content();
-  assert.equal(widget.components[0].items[0].title, 'Lampe · Mondial Relay');
+  assert.equal(listOf(widget).items[0].title, 'Lampe · Mondial Relay');
 
   // The carrier alone: changed on the registration, no quota spent.
   const edit = (carrier) =>
@@ -235,8 +259,17 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   const last = w.api.requests.filter((r) => r.endpoint === 'register').at(-1);
   assert.deepEqual(last.body, [{ number: '48213067', carrier: 101272, param: '75011' }]);
 
-  const removed = await act(REMOVE_ACTION, { parcel: '48213067' });
-  assert.match(JSON.stringify(removed.data), /Lampe n'est plus suivi/);
+  await act(ADD_ACTION, { number: 'RR123456785FR', name: 'Livre' });
+  const removed = await act(REMOVE_ACTION, { parcel: 'RR123456785FR' });
+  assert.match(JSON.stringify(removed.data), /Livre n'est plus suivi/);
+
+  await act(CHOOSE_ACTION, { parcel: '48213067' });
+  const stopped = await act(
+    EDIT_ACTION,
+    { postal_code: '', carrier: 'auto', name: 'Ignoré', remove: true },
+    { parcel: '48213067' },
+  );
+  assert.match(JSON.stringify(stopped.data), /Lampe n'est plus suivi/);
   widget = await content();
   assert.deepEqual(keys(), [ADD_ACTION]);
 });

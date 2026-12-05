@@ -897,7 +897,20 @@
         "de": "Deine Sendungen mit Status, letztem Schritt und Datum; Verlauf und Link per Tippen.",
         "es": "Sus paquetes con estado, último paso y fecha; historial y enlace de seguimiento al tocar."
       },
-      "icon": "package"
+      "icon": "package",
+      "settings": [
+        {
+          "key": "summary_tiles",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Summary tiles",
+            "fr": "Tuiles de résumé",
+            "de": "Übersichtskacheln",
+            "es": "Mosaicos de resumen"
+          }
+        }
+      ]
     }
   ]
 }

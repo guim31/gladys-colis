@@ -112,10 +112,39 @@ export function editButton(parcel, language) {
           default: parcel.name,
           label: frOnly('Nom'),
         },
+        {
+          key: 'remove',
+          type: 'boolean',
+          required: false,
+          default: false,
+          label: frOnly('Arrêter de suivre ce colis'),
+        },
       ],
     },
   };
 }
+
+// The four statuses that call for the user, with the colours of their badges.
+const TILES = [
+  { status: 'awaiting_pickup', label: 'À retirer', icon: 'map-pin' },
+  { status: 'problem', label: 'Problème', icon: 'alert-triangle' },
+  { status: 'out_for_delivery', label: 'En livraison', icon: 'truck' },
+  { status: 'in_transit', label: 'En transit', icon: 'send' },
+];
+
+/** "Summary tiles": how many parcels in each status that calls for the user. */
+export const summaryTiles = (parcels) =>
+  TILES.map(({ status, label, icon }) => ({
+    type: 'value',
+    label: frOnly(label),
+    value: parcels.filter((parcel) => parcel.status === status).length,
+    icon,
+    color: BADGE_COLORS[status],
+  }));
+
+/** The widget setting, on unless switched off (absent in older dashboards). */
+export const showsTiles = (settings) =>
+  settings?.summary_tiles !== false && settings?.summary_tiles !== 'false';
 
 export const removeButton = (parcels) => ({
   type: 'button',
@@ -250,43 +279,51 @@ function warning(tracker, language) {
 
 export const WIDGETS = {
   [WIDGET_KEY]: {
-    async get(tracker, { language = 'en' } = {}) {
+    async get(tracker, { language = 'en', settings } = {}) {
       const parcels = tracker.sortedParcels();
       const problem = warning(tracker, language);
-      const caption = problem
-        ? [{ type: 'text', variant: 'caption', text: truncate(problem, 160) }]
-        : [];
       const button = addButton(language);
       if (parcels.length === 0) {
+        const empty = 'Aucun colis suivi. Ajoutez-en un avec le bouton « Ajouter ».';
         return {
           ttl_seconds: TTL_SECONDS,
           components: [
             {
               type: 'text',
               variant: 'body',
-              text: 'Aucun colis suivi. Ajoutez-en un avec le bouton « Ajouter ».',
+              text: truncate(problem ? `${empty} ${problem}` : empty, 300),
             },
-            ...caption,
             button,
           ],
         };
       }
+      const tiles = showsTiles(settings);
+      const listed = parcels.slice(0, 10);
+      const editing = tracker.editingParcel();
+      // Budget of the core: 8 components. The line under the list comes last
+      // so that it is the one dropped while "Edit <name>" is shown with the
+      // tiles; with them, "Delete" is the box of the "Edit <name>" form.
       const components = [
+        ...(tiles ? summaryTiles(parcels) : []),
         {
           type: 'card-list',
           display: 'list',
           items: parcels.slice(0, MAX_ITEMS).map((parcel) => cardOf(tracker, parcel, language)),
         },
+        button,
+        chooseButton(listed),
+        ...(tiles ? [] : [removeButton(listed)]),
+        ...(editing ? [editButton(editing, language)] : []),
       ];
+      const lines = [];
       if (parcels.length > MAX_ITEMS) {
-        const text = truncate(hiddenSummary(parcels.slice(MAX_ITEMS)), 160);
-        components.push({ type: 'text', variant: 'caption', text });
+        lines.push(hiddenSummary(parcels.slice(MAX_ITEMS)));
       }
-      const listed = parcels.slice(0, 10);
-      components.push(...caption, button, chooseButton(listed), removeButton(listed));
-      const editing = tracker.editingParcel();
-      if (editing) {
-        components.push(editButton(editing, language));
+      if (problem) {
+        lines.push(problem);
+      }
+      if (lines.length > 0) {
+        components.push({ type: 'text', variant: 'body', text: truncate(lines.join(' '), 300) });
       }
       return { ttl_seconds: TTL_SECONDS, components };
     },

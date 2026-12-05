@@ -16,7 +16,11 @@ the notes of the version's GitHub Release.
   first) and name. The postal code and carrier are sent to 17TRACK, which needs them for Mondial Relay.
 - "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form
   pre-filled with its current values; a new carrier alone is changed on the 17TRACK registration
-  (`changecarrier`), a new postal code registers the parcel again. "Delete" button: stop tracking a parcel.
+  (`changecarrier`), a new postal code registers the parcel again. Its "Stop tracking this parcel" box
+  deletes it (a "Delete" button of its own when the summary tiles are off); the parcel chosen is forgotten
+  after 3 minutes when the form is closed without being sent.
+- "Summary tiles" widget setting (on by default): how many parcels are to pick up, have a problem, are out for
+  delivery or in transit, coloured like the list's badges.
 - The widget shows the carrier next to each parcel.
 
 ### Changed
