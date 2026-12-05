@@ -1,122 +1,145 @@
-# Parcel tracking (17TRACK, DHL)
+# Sendungsverfolgung (17TRACK, DHL)
 
 Verfolge in Gladys deine Sendungen **aller Zusteller**, im Inland wie im Ausland: DHL, Deutsche Post, Hermes, GLS,
-DPD, UPS, FedEx, die Post in Österreich und der Schweiz, die Postdienste der ganzen Welt, Sendungen aus China
-(Cainiao, YunExpress…) und mehr als 3.000 weitere, so wie die Apps zur Sendungsverfolgung.
+DPD, UPS, FedEx, Mondial Relay, die Postdienste der ganzen Welt, Sendungen aus China und mehr als 3.000 weitere, wie
+die Apps zur Sendungsverfolgung.
 
-> **Ohne 17TRACK- oder DHL-Konto entwickelt**: Rückmeldungen sind im
-> [Gladys-Forum](https://community.gladysassistant.com/) willkommen. Die Antworten beider APIs wurden anhand ihrer
-> Dokumentation simuliert.
+> **Ohne 17TRACK- oder DHL-Konto entwickelt**: Die Antworten beider APIs wurden zuerst nach ihrer Dokumentation
+> simuliert. Die Verfolgung über 17TRACK ist seitdem mit einem echten Konto getestet (Dezember 2026); DHL wartet noch
+> auf erste Rückmeldungen. Rückmeldungen sind im [Gladys-Forum](https://community.gladysassistant.com/) willkommen.
 
-Für Sendungen von **La Poste, Colissimo und Chronopost** nimm lieber die Integration
+Für deine **La-Poste-, Colissimo- und Chronopost**-Sendungen nimm lieber die Integration
 [La Poste](https://github.com/guim31/gladys-laposte) (`guim31/gladys-laposte`), die die offizielle API von La Poste
 liest.
 
-Diese Integration steht in keiner Verbindung zu den Zustellern oder zu 17TRACK.
+Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
 
 ## Was die Integration macht
 
-- Du fügst eine Sendung mit ihrer Sendungsnummer hinzu, auf Wunsch mit einem Namen („Laufschuhe“), in der
-  Konfiguration oder in einer Szene. Der Zusteller wird an der Nummer erkannt.
-- Zwei Quellen, jede mit ihrem kostenlosen Schlüssel aktiviert:
-  - **DHL** über die offizielle API, für Sendungsnummern von DHL und Deutscher Post;
-  - **17TRACK** für alles andere: Es erkennt den Zusteller und fasst die Schritte aller Zusteller unterwegs (zum
-    Beispiel China Post, dann DHL) in einem einzigen Verlauf zusammen.
-- Jede Sendung wird ein **Gerät** in Gladys: Status, letzter Schritt, Ort, Datum, Zusteller und voraussichtliches
-  Zustelldatum.
+- Du fügst deine Sendungen **im Widget „Meine Sendungen“** deines Dashboards hinzu, änderst und entfernst sie:
+  Sendungsnummer, Postleitzahl der Lieferadresse, Zusteller und Name („Laufschuhe“). Auch eine Szene kann eine
+  Sendung hinzufügen, zum Beispiel aus dem Betreff einer Mail.
+- Der Zusteller wird an der Nummer erkannt oder aus einer Liste gewählt. Die Postleitzahl ist **Pflicht für Mondial
+  Relay** und hilft bei GLS, DPD, Colis Privé, Geodis, DHL Paket und Bpost.
+- Zwei Quellen, jede mit ihrem kostenlosen Schlüssel:
+  - **DHL** über seine offizielle API, für DHL- und Deutsche-Post-Nummern;
+  - **17TRACK** für alles andere: Es erkennt den Zusteller und fasst die Schritte aller Zusteller der Strecke zu
+    einem einzigen Verlauf zusammen.
 - Der Status ist **für alle Zusteller gleich**: angekündigt, unterwegs, in Zustellung, abholbereit, Problem,
-  zugestellt. Der Originaltext des Zustellers (oft Englisch oder Deutsch) bleibt als Detail sichtbar.
-- Das Widget „Meine Sendungen“ listet deine Sendungen, die wartenden zuerst.
-- Drei Szenen-Auslöser (in Zustellung, zugestellt, eine Sendung braucht dich) und drei Szenen-Aktionen (Sendung
-  verfolgen, Sendung nicht mehr verfolgen, meine Sendungen lesen).
-- Eine zugestellte Sendung wird nach 7 Tagen (einstellbar) von selbst archiviert.
+  zugestellt. Der Originaltext des Zustellers bleibt in den Details sichtbar.
+- Ein einziges Gerät, **„Sendungsverfolgung“**, zählt deine Sendungen: unterwegs, in Zustellung, abholbereit, mit
+  Problem und zugestellt. Nichts pro Sendung anzulegen oder zu löschen.
+- Drei Szenen-Auslöser (in Zustellung, zugestellt, Sendung braucht dich) und drei Szenen-Aktionen (Sendung verfolgen,
+  Sendung nicht mehr verfolgen, meine Sendungen lesen).
+- Höchstens 10 verfolgte Sendungen. Eine zugestellte Sendung wird nach 7 Tagen von selbst archiviert (einstellbar).
 
 ## Voraussetzungen
 
-- Gladys 5.1.0 oder neuer, mit Internetzugang.
-- Mindestens einer der beiden Schlüssel, beide kostenlos:
+- Gladys 5.2.0 oder neuer (die Formulare des Widgets), mit Internetzugang.
+- Mindestens einer der beiden kostenlosen Schlüssel:
   - **17TRACK** (alle Zusteller): Lege ein Konto auf [api.17track.net](https://api.17track.net/en) an und kopiere
-    den Schlüssel unter **Settings → Security → Access key**. Wenn du die IP-Whitelist einschaltest, trage dort die
+    den Schlüssel unter **Settings → Security → Access key**. Wenn du die IP-Freigabeliste aktivierst, trage die
     öffentliche Adresse deines Routers ein, sonst lehnt 17TRACK den Schlüssel ab.
-  - **DHL** (Sendungen von DHL und Deutscher Post): Lege ein Konto auf
-    [developer.dhl.com](https://developer.dhl.com/) an, erstelle eine App mit der API **Shipment Tracking -
-    Unified** und kopiere ihren **API Key** (nicht das Secret).
-- Beide zusammen bringen das beste Ergebnis: DHL liest seine eigenen Sendungen, 17TRACK den Rest.
+  - **DHL** (DHL- und Deutsche-Post-Sendungen): Lege ein Konto auf [developer.dhl.com](https://developer.dhl.com/)
+    an, erstelle eine App mit der API **Shipment Tracking - Unified** und kopiere ihren **API Key** (nicht das
+    Secret).
+- Beide zusammen geben das beste Ergebnis: DHL liest seine Sendungen direkt, 17TRACK erledigt den Rest.
 
 ## Konfiguration
 
 Installiere die Integration über **Integrationen → Von GitHub installieren** mit der Adresse
 `https://github.com/guim31/gladys-colis` und öffne dann ihre Konfiguration.
 
-| Einstellung                    | Standard    | Zweck                                                                      |
-| ------------------------------ | ----------- | -------------------------------------------------------------------------- |
-| 17TRACK-API-Schlüssel          | (leer)      | Dein 17TRACK-Schlüssel. Er erscheint nie in den Logs.                      |
-| DHL-API-Schlüssel              | (leer)      | Der API Key deiner DHL-App. Er erscheint nie in den Logs.                  |
-| Zugestellte Sendungen behalten | 7 Tage      | Eine zugestellte Sendung wird nach dieser Zeit archiviert (1 bis 30 Tage). |
-| Sprache                        | Französisch | Sprache der Status, der Funktionsnamen neuer Geräte und der Meldungen.     |
+| Einstellung                    | Standard    | Zweck                                                                                    |
+| ------------------------------ | ----------- | ---------------------------------------------------------------------------------------- |
+| 17TRACK-API-Schlüssel          | (leer)      | Dein 17TRACK-Schlüssel. Er erscheint nie in den Protokollen.                             |
+| DHL-API-Schlüssel              | (leer)      | Der API Key deiner DHL-App. Er erscheint nie in den Protokollen.                         |
+| Zugestellte Sendungen behalten | 7 Tage      | Eine zugestellte Sendung wird nach dieser Frist archiviert (1 bis 30 Tage).              |
+| Sprache                        | Französisch | Sprache der Status, der Gerätenamen (bei der Erstellung), der Szenen und der Protokolle. |
 
-Die Aktionen der Konfiguration:
-
-- **Sendung verfolgen**: die Sendungsnummer (Leerzeichen, Punkte und Bindestriche sind erlaubt) und ein optionaler
-  Name. Die Sendung wird sofort gelesen. Dieselbe Nummer mit einem anderen Namen benennt die Sendung um. Lege danach
-  ihr Gerät im Tab **Entdecken** an.
-- **Sendung nicht mehr verfolgen**: nach Name oder Nummer. Das Gerät bleibt in Gladys: Lösche es auf der Geräteseite.
-- **Sendungen jetzt lesen**: liest sofort jede Sendung unterwegs, prüft die Schlüssel und zeigt das verbleibende
-  17TRACK-Kontingent und die heute verbrauchten DHL-Abfragen.
+Die Konfiguration hat nur noch eine Aktion: **Sendungen jetzt lesen** liest sofort jede Sendung unterwegs, prüft
+die Schlüssel und zeigt das verbleibende 17TRACK-Kontingent und die heute verbrauchten DHL-Abfragen. Sendungen werden
+im Widget hinzugefügt und geändert.
 
 ## Kontingente und Lesetakt
 
-Die Integration liest jede Sendung in einem Takt, der ihrem Status folgt, und bleibt immer in den kostenlosen
-Angeboten:
+Die Integration liest jede Sendung in einem Takt, der ihrem Status folgt, ohne je die kostenlosen Angebote zu
+überschreiten:
 
-| Status                      | Abfrage         |
-| --------------------------- | --------------- |
-| In Zustellung               | alle 15 Minuten |
-| Unterwegs, Problem          | jede Stunde     |
-| Abholbereit, noch unbekannt | alle 2 Stunden  |
-| Angekündigt                 | alle 3 Stunden  |
-| Zugestellt                  | nie mehr        |
+| Status                      | Lesen                                                                  |
+| --------------------------- | ---------------------------------------------------------------------- |
+| Gerade hinzugefügt          | sofort, dann 2 Stunden lang alle 15 Minuten, solange sie unbekannt ist |
+| In Zustellung               | alle 15 Minuten                                                        |
+| Unterwegs, Problem          | jede Stunde                                                            |
+| Abholbereit, noch unbekannt | alle 2 Stunden                                                         |
+| Angekündigt                 | alle 3 Stunden                                                         |
+| Zugestellt                  | nie wieder                                                             |
 
+- **17TRACK** fragt die Zusteller selbst ab: Das erste Ergebnis kommt wenige Sekunden nach der Registrierung
+  (manchmal nach mehr als 5 Minuten), danach fragt 17TRACK den Zusteller nur **alle 6 bis 12 Stunden** erneut (alle
+  24 Stunden nach der Zustellung). Eine Sendung kann also mehrere Stunden „Noch unbekannt“ bleiben.
+- **17TRACK-Kontingent**: Nur die **Registrierung** einer Nummer verbraucht Kontingent, einmal pro Sendung; die
+  folgenden Abfragen sind kostenlos und gebündelt (40 Nummern pro Anfrage, höchstens 3 Anfragen pro Sekunde). Das
+  kostenlose Angebot gibt eine begrenzte Zahl von Registrierungen: Laut dem Hilfe-Center von 17TRACK einmalig 200
+  Nummern für seit Januar 2026 eröffnete Konten (100 pro Monat bei älteren Konten). Die Aktion „Sendungen jetzt
+  lesen“ zeigt, was übrig ist.
+- **„Bearbeiten“ und das Kontingent**: Nur den Zusteller zu ändern ist kostenlos (17TRACK ändert ihn an der
+  Registrierung, höchstens 5-mal). Die Postleitzahl hinzuzufügen, zu ändern oder zu entfernen, zur automatischen
+  Erkennung zurückzukehren oder ein Zustellerwechsel, den 17TRACK ablehnt, löscht die Nummer bei 17TRACK und
+  registriert sie neu: **1 Nummer des Kontingents**.
 - **DHL**: Das kostenlose Angebot erlaubt 250 Abfragen pro Tag und eine alle 5 Sekunden. Die Integration hört bei
-  240 pro Tag auf, wartet 5 Sekunden zwischen zwei Abfragen und wird langsamer, wenn sich viele DHL-Sendungen den Tag
-  teilen (20 DHL-Sendungen unterwegs: etwas mehr als 2 Stunden zwischen zwei Abfragen). Sind die 240 Abfragen
-  verbraucht, warten die DHL-Sendungen bis zum nächsten Tag (Mitternacht UTC).
-- **17TRACK**: Nur die **Registrierung** einer neuen Nummer verbraucht Kontingent, einmal pro Sendung; die
-  Abfragen danach sind kostenlos und gebündelt (40 Nummern pro Anfrage, höchstens 3 Anfragen pro Sekunde). Das
-  kostenlose Angebot enthält eine begrenzte Zahl an Registrierungen: laut Hilfecenter von 17TRACK einmalig 200
-  Nummern für Konten, die seit Januar 2026 eröffnet wurden (100 pro Monat bei älteren Konten). Sieh in deinem
-  17TRACK-Dashboard nach: Die Aktion „Sendungen jetzt lesen“ zeigt den Rest. Eine archivierte und erneut verfolgte
-  Sendung verbraucht nichts.
-- 17TRACK fragt die Zusteller selbst ab: Direkt nach der Registrierung können die ersten Schritte ein paar Minuten
-  dauern.
+  240 pro Tag auf, hält 5 Sekunden Abstand und verlangsamt den Takt, wenn sich viele DHL-Sendungen den Tag teilen.
+  Sind die 240 Abfragen erreicht, warten die DHL-Sendungen bis zum nächsten Tag (Mitternacht UTC).
 
-## Die Geräte
+## Das Gerät „Sendungsverfolgung“
 
-Ein Gerät pro Sendung, nach der Sendung benannt („Laufschuhe (00340434292135100186)“), im Tab **Entdecken**
-anzulegen. Seine Funktionen, alle nur lesend:
+Ein einziges Gerät, einmal im Tab **Entdecken** der Integration anzulegen. Es heißt „Sendungsverfolgung“ in der
+gewählten Sprache, und seine Zähler sind schreibgeschützt und mit Verlauf:
 
-| Funktion                    | Inhalt                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Status                      | Nicht gelesen, Noch unbekannt, Angekündigt, Unterwegs, In Zustellung, Abholbereit, Problem, Zugestellt |
-| Letzter Schritt             | Der Text des Zustellers, wie er ihn sendet                                                             |
-| Ort                         | Der Ort des letzten Schritts                                                                           |
-| Datum des Schritts          | Datum und Uhrzeit des letzten Schritts                                                                 |
-| Zusteller                   | DHL Paket, Deutsche Post, UPS, Cainiao…                                                                |
-| Voraussichtliche Zustellung | Das vom Zusteller angekündigte Datum, falls vorhanden                                                  |
+| Zähler        | Was er zählt                                                                 |
+| ------------- | ---------------------------------------------------------------------------- |
+| Unterwegs     | Die noch nicht zugestellten Sendungen                                        |
+| In Zustellung | Die Sendungen, die der Fahrer heute bringt                                   |
+| Abholbereit   | Die Sendungen, die an einer Abholstelle oder Packstation warten              |
+| Probleme      | Die aufgehaltenen Sendungen (Zustellung gescheitert, Zoll, Verspätung…)      |
+| Zugestellt    | Die zugestellten Sendungen, die noch in der Liste sind, bis zur Archivierung |
 
-Ein Strich (—) steht für eine Angabe, die der Zusteller nicht macht. Die Funktionsnamen nehmen die Sprache an, die
-beim Anlegen des Geräts eingestellt ist.
+Diese Zähler dienen in Szenen, auf dem Dashboard und im Verlauf. Die Namen nehmen die Sprache an, die beim Anlegen
+des Geräts gewählt ist.
 
-Wird die Sendung archiviert, verlässt sie den Tab „Entdecken“, aber ihr Gerät bleibt mit seinen letzten Werten in
-Gladys: Lösche es, wenn du es nicht mehr brauchst (Gladys lässt eine Integration kein Gerät löschen).
+**Kommst du von einer Version 1.0?** Dort hatte jede Sendung ein eigenes Gerät. Diese Geräte bleiben in Gladys,
+bekommen aber keine Werte mehr: Lösche sie auf ihrer Seite (Gladys lässt eine Integration kein Gerät löschen) und lege
+dann „Sendungsverfolgung“ im Tab Entdecken an.
 
 ## Das Widget
 
-Füge das Widget **Meine Sendungen** zu deinem Dashboard hinzu. Es listet bis zu 8 Sendungen: zuerst die in
-Zustellung, abholbereiten oder mit Problem, dann die anderen. Jede Zeile zeigt den Namen, den letzten Schritt mit
-Datum und ein farbiges Status-Abzeichen. Ein Tippen öffnet die Details: Zusteller, Nummer, voraussichtliches
-Zustelldatum, Verlauf der Schritte und ein Link zur Verfolgungsseite. Eine Zeile unten meldet einen abgelehnten
-Schlüssel, ein erreichtes Kontingent oder einen Dienst, der nicht antwortet.
+Füge das Widget **Meine Sendungen** zu deinem Dashboard hinzu. Von oben nach unten:
+
+- **Vier Kacheln**: die Sendungen zugestellt, abholbereit, in Zustellung und unterwegs. Die Einstellung
+  **Sendungsübersicht** des Widgets blendet sie aus, damit alles andere Platz hat.
+- **Die Liste**, höchstens 8 Sendungen: zuerst die abholbereiten, die mit Problem und die in Zustellung, dann die
+  anderen. Jede Zeile zeigt „Name · Zusteller“, das Datum des letzten Schritts und ein farbiges Status-Abzeichen. Ein
+  Tippen öffnet die Details: Zusteller, Nummer, erwartetes Lieferdatum, Verlauf der Schritte und ein Link zur
+  Verfolgungsseite.
+- **Eine Textzeile**: die Sendungen, die die Liste nicht zeigen kann, oder ein abgelehnter Schlüssel, ein erreichtes
+  Kontingent, ein Dienst, der nicht antwortet.
+- **Eine Zeile „Sendungen mit Problem“** mit ihrer Zahl, nur wenn es welche gibt.
+- **Die Schaltflächen**:
+  - **Hinzufügen**: Sendungsnummer, Postleitzahl der Lieferadresse, Zusteller (automatisch erkennen oder ein
+    Zusteller der Liste: zuerst französische, dann europäische, dann Amazon, UPS, FedEx und DHL Express) und ein
+    optionaler Name. Eine schon verfolgte Nummer änderst du mit „Bearbeiten“.
+  - **Bearbeiten**: Wähle eine Sendung; dann erscheint 3 Minuten lang eine Schaltfläche **Bearbeiten: <Name>** mit
+    ihrem schon ausgefüllten Formular: Postleitzahl, Zusteller, Name und das Feld **Diese Sendung nicht mehr
+    verfolgen**.
+
+Gladys begrenzt ein Widget auf 8 Elemente: Mit den Kacheln bleibt unter der Liste ein einziger Platz. Er geht in
+dieser Reihenfolge an die Schaltfläche „Bearbeiten: <Name>“, an die Textzeile, wenn ein Schlüssel oder ein Kontingent
+Probleme macht, an die Zeile „Sendungen mit Problem“, dann an die Zeile der nicht gezeigten Sendungen. Ohne die
+Kacheln wird alles angezeigt.
+
+Eine Sendung, deren Zusteller 17TRACK nicht erkennt, trägt das Abzeichen **Nicht erkannt** und die Zeile „Zusteller
+unbekannt: siehe „Bearbeiten““: Wähle ihren Zusteller mit „Bearbeiten“, sie wird sofort neu registriert. Sonst
+versucht es die Integration 24 Stunden später erneut.
 
 ## Szenen-Auslöser
 
@@ -126,9 +149,12 @@ Schlüssel, ein erreichtes Kontingent oder einen Dienst, der nicht antwortet.
 | Eine Sendung ist zugestellt    | Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).                                  |
 | Eine Sendung braucht dich      | Die Sendung wartet an einer Abholstelle oder Packstation oder hat ein Problem (Zustellung gescheitert, Zoll, Verspätung, Rücksendung). |
 
-Jeder Auslöser lässt sich auf eine Sendung beschränken (leer: alle Sendungen). „Eine Sendung braucht dich“ lässt sich
-auch auf einen Grund beschränken: „Abholbereit“ oder „Problem“. Die an die Szenen-Aktionen übergebenen Angaben: Name
-der Sendung, Nummer, Zusteller, Status, letzter Schritt, Ort und Verfolgungsseite (und der Grund).
+Die Auslöser feuern für alle Sendungen. „Eine Sendung braucht dich“ lässt sich auf einen Grund beschränken:
+„Abholbereit“ oder „Problem“. Die an die Szenen-Aktionen übergebenen Angaben: Name der Sendung, Nummer, Zusteller,
+Status, letzter Schritt, Ort und Verfolgungsseite (und der Grund).
+
+Die Versionen 1.0 boten auch einen Filter „Sendung“, der die Geräte der Sendungen auflistete: Er ist mit ihnen
+verschwunden, und eine Szene, die ihn nutzte, feuert jetzt für jede Sendung.
 
 Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der Integration löst ihn nicht erneut aus.
 
@@ -156,31 +182,37 @@ Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der 
 ## Fehlerbehebung
 
 - **„17TRACK lehnt den API-Schlüssel ab“**: Prüfe den Schlüssel (Settings → Security). Ist bei 17TRACK die
-  IP-Whitelist eingeschaltet, trage die öffentliche Adresse deines Routers ein oder schalte sie aus.
-- **„DHL lehnt den API-Schlüssel ab“**: Kopiere den **API Key** der App (nicht das „API Secret“) und prüfe, ob die
+  IP-Freigabeliste aktiv, trage die öffentliche Adresse deines Routers ein oder schalte sie ab.
+- **„DHL lehnt den API-Schlüssel ab“**: Kopiere den **API Key** der App (nicht das „API Secret“) und prüfe, dass die
   App die API „Shipment Tracking - Unified“ hat.
+- **„Mondial Relay braucht die Postleitzahl der Lieferadresse“**: Mondial Relay gibt die Verfolgung nur mit der
+  Postleitzahl der Lieferadresse heraus; trage sie im Formular ein.
 - **Eine Sendung bleibt „Noch unbekannt“**: Der Absender hat das Etikett erstellt, die Sendung aber noch nicht
-  übergeben, oder 17TRACK erkennt den Zusteller nicht. Die Integration versucht es weiter und archiviert die Nummer
-  nach 30 Tagen.
-- **„17TRACK-Kontingent erreicht“**: Auf deinem Konto ist keine kostenlose Registrierung mehr übrig; schon verfolgte
-  Sendungen werden weiter gelesen. Entferne Sendungen, die du nicht mehr brauchst.
-- **„DHL-Abfragen für heute aufgebraucht“**: Die 240 Abfragen des Tages sind verbraucht; die DHL-Sendungen gehen um
+  übergeben, oder 17TRACK hat den Zusteller noch nicht abgefragt (alle 6 bis 12 Stunden). Die Integration versucht es
+  weiter und archiviert die Nummer nach 30 Tagen.
+- **Eine Sendung „Nicht erkannt“**: 17TRACK weiß nicht, welcher Zusteller es ist. Wähle ihn mit „Bearbeiten“, mit der
+  Postleitzahl, wenn der Zusteller sie verlangt.
+- **„17TRACK-Kontingent erreicht“**: Auf deinem Konto sind keine kostenlosen Registrierungen mehr übrig; schon
+  verfolgte Sendungen werden weiter gelesen. Entferne die Sendungen, die du nicht mehr brauchst.
+- **„DHL-Abfragen für heute aufgebraucht“**: Die 240 Abfragen des Tages sind gemacht; die DHL-Sendungen gehen um
   Mitternacht UTC weiter.
-- **Das Gerät zeigt nichts**: Lege es im Tab „Entdecken“ an und warte auf die nächste Abfrage oder nutze „Sendungen
-  jetzt lesen“.
-- Für mehr Details stelle die Log-Stufe auf `debug` (Variable `LOG_LEVEL=debug`): Jede Abfrage wird dort
-  beschrieben, nie mit den Schlüsseln.
+- **„Es werden schon 10 Sendungen verfolgt“**: Die älteste zugestellte Sendung macht von selbst Platz; ohne
+  zugestellte Sendung entferne eine mit „Bearbeiten“.
+- **Das Gerät zeigt nichts**: Lege „Sendungsverfolgung“ im Tab Entdecken an und warte auf das nächste Lesen oder nutze
+  „Sendungen jetzt lesen“.
+- Für mehr Details stelle die Protokollstufe auf `debug` (Variable `LOG_LEVEL=debug`): Jedes Lesen wird dort
+  beschrieben, ohne je die Schlüssel zu zeigen.
 
 ## Grenzen
 
-- Ohne 17TRACK- oder DHL-Konto entwickelt: Die Antworten wurden anhand der Dokumentation beider APIs simuliert. Die
-  ersten echten Rückmeldungen stehen aus.
-- Die DHL-Status „In Zustellung“ und „Abholbereit“ werden aus dem Text des Schritts (Englisch oder Deutsch)
-  abgeleitet: Eine neue Formulierung kann als „Unterwegs“ eingeordnet bleiben.
+- DHL ist noch nicht mit einem echten Konto getestet: Seine Antworten sind nach seiner Dokumentation simuliert.
+- Die DHL-Status „In Zustellung“ und „Abholbereit“ werden aus dem Text des Schritts abgeleitet (Englisch oder
+  Deutsch): Eine neue Formulierung kann als „Unterwegs“ eingestuft bleiben.
 - Die Texte der Schritte bleiben in der Sprache des Zustellers.
-- Die Auslöser folgen dem Lesetakt: „In Zustellung“ kann bis zu einer Stunde nach der Übernahme durch den Fahrer
-  kommen.
-- Höchstens 40 verfolgte Sendungen.
-- UPS, FedEx und USPS haben auch offizielle APIs, verlangen aber ein Geschäftskonto und eine OAuth-Anmeldung: Diese
-  Zusteller laufen über 17TRACK.
-- Zusteller, die zur Verfolgung eine Postleitzahl oder Telefonnummer verlangen, werden nicht unterstützt.
+- Die Auslöser folgen dem Lesetakt und dem von 17TRACK: „in Zustellung“ kann mehrere Stunden nach der Übernahme durch
+  den Fahrer kommen.
+- Höchstens 10 verfolgte Sendungen.
+- UPS, FedEx und USPS haben auch offizielle APIs, sie verlangen aber ein Geschäftskonto und eine
+  OAuth-Authentifizierung: Diese Zusteller laufen über 17TRACK.
+- PostNL steht nicht in der Liste: 17TRACK verlangt dafür das Land zusätzlich zur Postleitzahl. Zusteller, die eine
+  Telefonnummer verlangen, werden nicht unterstützt.

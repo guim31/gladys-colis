@@ -10,7 +10,7 @@
   },
   "version": "1.0.1",
   "docker_image": "ghcr.io/guim31/gladys-colis:1.0.1",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.2.0",
   "cover_image": "https://raw.githubusercontent.com/guim31/gladys-colis/main/cover.png",
   "categories": ["services"],
   "transports": ["cloud"],
@@ -25,10 +25,10 @@
         "es": "Sus claves de API gratuitas"
       },
       "description": {
-        "en": "Enter a 17TRACK key (every carrier, detected from the number), a DHL key, or both. Then use \"Track a parcel\" and create the devices in the Discover tab. For La Poste, prefer the La Poste integration. Not affiliated with the carriers or 17TRACK.",
-        "fr": "Saisissez une clé 17TRACK (tous transporteurs, détectés d'après le numéro), une clé DHL, ou les deux. Utilisez ensuite « Suivre un colis » et créez les appareils dans l'onglet Découverte. Pour La Poste, préférez l'intégration La Poste. Sans lien avec les transporteurs ni 17TRACK.",
-        "de": "Gib einen 17TRACK-Schlüssel (alle Zusteller, an der Nummer erkannt), einen DHL-Schlüssel oder beide ein. Nutze dann „Sendung verfolgen“ und lege die Geräte im Tab „Entdecken“ an. Für La Poste nimm die La-Poste-Integration. Keine Verbindung zu den Zustellern oder 17TRACK.",
-        "es": "Introduzca una clave de 17TRACK (todos los transportistas, detectados por el número), una de DHL o ambas. Use después «Seguir un paquete» y cree los dispositivos en la pestaña Descubrir. Para La Poste, use la integración La Poste. Sin relación con los transportistas ni con 17TRACK."
+        "en": "Enter a 17TRACK key (every carrier, detected from the number), a DHL key, or both. Then add your parcels with the \"My parcels\" widget and create the \"Parcel tracking\" device in the Discover tab. For La Poste, prefer the La Poste integration. Not affiliated with the carriers or 17TRACK.",
+        "fr": "Saisissez une clé 17TRACK (tous transporteurs, détectés d'après le numéro), une clé DHL, ou les deux. Ajoutez vos colis avec le widget « Mes colis » et créez l'appareil « Suivi des colis » dans Découverte. Pour La Poste, préférez l'intégration La Poste. Sans lien avec les transporteurs ni 17TRACK.",
+        "de": "Gib einen 17TRACK-Schlüssel (alle Zusteller, an der Nummer erkannt), einen DHL-Schlüssel oder beide ein. Füge Sendungen in „Meine Sendungen“ hinzu und lege das Gerät „Sendungsverfolgung“ in „Entdecken“ an. Für La Poste nimm die La-Poste-Integration. Keine Verbindung zu den Zustellern oder 17TRACK.",
+        "es": "Introduzca una clave de 17TRACK (todos los transportistas, detectados por el número), una de DHL o ambas. Añada paquetes con «Mis paquetes» y cree el dispositivo «Seguimiento de paquetes» en Descubrir. Para La Poste, use la integración La Poste. Sin relación con los transportistas ni con 17TRACK."
       },
       "links": [
         {
@@ -171,10 +171,10 @@
         "es": "Idioma"
       },
       "description": {
-        "en": "Language of the statuses, of the feature names of the new devices and of the messages. The carriers' texts stay as they send them.",
-        "fr": "Langue des statuts, des noms de fonctionnalités des nouveaux appareils et des messages. Les textes des transporteurs restent tels qu'ils les envoient.",
-        "de": "Sprache der Status, der Funktionsnamen neuer Geräte und der Meldungen. Die Texte der Zusteller bleiben, wie sie sie senden.",
-        "es": "Idioma de los estados, de los nombres de las funciones de los nuevos dispositivos y de los mensajes. Los textos de los transportistas se quedan como los envían."
+        "en": "Language of the statuses, of the names of the \"Parcel tracking\" device and its counters (at its creation) and of the messages. The carriers' texts stay as they send them.",
+        "fr": "Langue des statuts, des noms de l'appareil « Suivi des colis » et de ses compteurs (à sa création) et des messages. Les textes des transporteurs restent tels qu'ils les envoient.",
+        "de": "Sprache der Status, der Namen des Geräts „Sendungsverfolgung“ und seiner Zähler (beim Anlegen) und der Meldungen. Die Texte der Zusteller bleiben, wie sie sie senden.",
+        "es": "Idioma de los estados, de los nombres del dispositivo «Seguimiento de paquetes» y de sus contadores (al crearlo) y de los mensajes. Los textos de los transportistas se quedan como los envían."
       },
       "options": [
         {
@@ -218,93 +218,6 @@
   ],
   "actions": [
     {
-      "key": "track_parcel",
-      "label": {
-        "en": "Track a parcel",
-        "fr": "Suivre un colis",
-        "de": "Sendung verfolgen",
-        "es": "Seguir un paquete"
-      },
-      "description": {
-        "en": "Tracks a parcel (carrier detected from the number), or renames the one with this number, then reads it once.",
-        "fr": "Suit un colis (transporteur détecté d'après le numéro), ou renomme celui qui a ce numéro, puis le lit une fois.",
-        "de": "Verfolgt eine Sendung (Zusteller an der Nummer erkannt) oder benennt die mit dieser Nummer um und liest sie dann einmal.",
-        "es": "Sigue un paquete (transportista detectado por el número), o cambia el nombre del que tiene este número, y lo lee una vez."
-      },
-      "timeout_seconds": 60,
-      "fields": [
-        {
-          "key": "number",
-          "type": "string",
-          "required": true,
-          "label": {
-            "en": "Tracking number",
-            "fr": "Numéro de suivi",
-            "de": "Sendungsnummer",
-            "es": "Número de seguimiento"
-          },
-          "description": {
-            "en": "8 to 40 letters and digits, spaces allowed.",
-            "fr": "8 à 40 lettres et chiffres, espaces acceptées.",
-            "de": "8 bis 40 Buchstaben und Ziffern, Leerzeichen erlaubt.",
-            "es": "De 8 a 40 letras y cifras, se admiten espacios."
-          },
-          "placeholder": {
-            "en": "e.g. 1Z999AA10123456784",
-            "fr": "ex. 1Z999AA10123456784",
-            "de": "z. B. 00340434292135100186",
-            "es": "p. ej. 1Z999AA10123456784"
-          }
-        },
-        {
-          "key": "name",
-          "type": "string",
-          "required": false,
-          "label": {
-            "en": "Name (optional)",
-            "fr": "Nom (facultatif)",
-            "de": "Name (optional)",
-            "es": "Nombre (opcional)"
-          },
-          "placeholder": {
-            "en": "e.g. Running shoes",
-            "fr": "ex. Chaussures de course",
-            "de": "z. B. Laufschuhe",
-            "es": "p. ej. Zapatillas de correr"
-          }
-        }
-      ]
-    },
-    {
-      "key": "untrack_parcel",
-      "label": {
-        "en": "Stop tracking a parcel",
-        "fr": "Arrêter de suivre un colis",
-        "de": "Sendung nicht mehr verfolgen",
-        "es": "Dejar de seguir un paquete"
-      },
-      "description": {
-        "en": "Stops tracking a parcel, before it is archived by itself. Its device stays in Gladys: delete it there.",
-        "fr": "Arrête de suivre un colis, avant qu'il ne soit archivé tout seul. Son appareil reste dans Gladys : supprimez-le là.",
-        "de": "Beendet die Verfolgung einer Sendung, bevor sie von selbst archiviert wird. Das Gerät bleibt in Gladys: Lösche es dort.",
-        "es": "Deja de seguir un paquete antes de que se archive solo. Su dispositivo sigue en Gladys: elimínelo allí."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "parcel",
-          "type": "string",
-          "required": true,
-          "label": {
-            "en": "Name or tracking number",
-            "fr": "Nom ou numéro de suivi",
-            "de": "Name oder Sendungsnummer",
-            "es": "Nombre o número de seguimiento"
-          }
-        }
-      ]
-    },
-    {
       "key": "refresh",
       "label": {
         "en": "Read the parcels now",
@@ -336,19 +249,6 @@
         "de": "Der Fahrer hat die Sendung für die heutige Tour.",
         "es": "El repartidor lleva el paquete en su ruta de hoy."
       },
-      "fields": [
-        {
-          "key": "parcel",
-          "type": "select",
-          "source": "devices",
-          "label": {
-            "en": "Parcel (any if empty)",
-            "fr": "Colis (tous si vide)",
-            "de": "Sendung (alle, wenn leer)",
-            "es": "Paquete (todos si está vacío)"
-          }
-        }
-      ],
       "variables": [
         {
           "key": "name",
@@ -436,19 +336,6 @@
         "de": "Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).",
         "es": "El transportista indica el paquete entregado (no para uno ya entregado al añadirlo)."
       },
-      "fields": [
-        {
-          "key": "parcel",
-          "type": "select",
-          "source": "devices",
-          "label": {
-            "en": "Parcel (any if empty)",
-            "fr": "Colis (tous si vide)",
-            "de": "Sendung (alle, wenn leer)",
-            "es": "Paquete (todos si está vacío)"
-          }
-        }
-      ],
       "variables": [
         {
           "key": "name",
@@ -537,17 +424,6 @@
         "es": "El paquete espera en un punto de recogida o un casillero, o tiene un problema: entrega fallida, aduana, retraso, devolución."
       },
       "fields": [
-        {
-          "key": "parcel",
-          "type": "select",
-          "source": "devices",
-          "label": {
-            "en": "Parcel (any if empty)",
-            "fr": "Colis (tous si vide)",
-            "de": "Sendung (alle, wenn leer)",
-            "es": "Paquete (todos si está vacío)"
-          }
-        },
         {
           "key": "reason",
           "type": "multi_select",
@@ -897,7 +773,20 @@
         "de": "Deine Sendungen mit Status, letztem Schritt und Datum; Verlauf und Link per Tippen.",
         "es": "Sus paquetes con estado, último paso y fecha; historial y enlace de seguimiento al tocar."
       },
-      "icon": "package"
+      "icon": "package",
+      "settings": [
+        {
+          "key": "summary_tiles",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Tracking summary",
+            "fr": "Résumé des suivis",
+            "de": "Sendungsübersicht",
+            "es": "Resumen de seguimientos"
+          }
+        }
+      ]
     }
   ]
 }
