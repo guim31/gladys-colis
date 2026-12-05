@@ -1000,6 +1000,19 @@ export class Tracker {
     if (carrierKey === parcel.carrierKey && postalCode === parcel.postalCode) {
       return false;
     }
+    // Only the carrier changes: 17TRACK changes it on the registration (no
+    // quota). A postal code added, changed or removed, a return to detection
+    // or a refused change: deleted and registered again (one quota unit).
+    if (
+      postalCode === parcel.postalCode &&
+      carrierKey !== null &&
+      parcel.registered &&
+      (await this.changeCarrierOnSeventeen(parcel, CARRIERS[carrierKey].code))
+    ) {
+      Object.assign(parcel, { carrierKey, status: 'pending' });
+      logger.info(`${parcel.name}: carrier changed to ${carrierKey}`);
+      return true;
+    }
     if (parcel.registered && this.usable(SOURCES.SEVENTEEN)) {
       try {
         await this.pace(SOURCES.SEVENTEEN);
@@ -1024,6 +1037,29 @@ export class Tracker {
       `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,
     );
     return true;
+  }
+
+  /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
+  async changeCarrierOnSeventeen(parcel, code) {
+    if (!this.usable(SOURCES.SEVENTEEN)) {
+      return false;
+    }
+    try {
+      await this.pace(SOURCES.SEVENTEEN);
+      const { accepted, rejected } = await seventeen.changeCarrier(
+        [{ number: parcel.number, carrier: code }],
+        { apiKey: this.config.seventeenTrackKey, fetch: this.fetch },
+      );
+      if (accepted.has(parcel.number)) {
+        return true;
+      }
+      logger.debug(
+        `17TRACK kept the carrier of ${parcel.name} (code ${rejected.get(parcel.number)})`,
+      );
+    } catch (err) {
+      logger.debug(`17TRACK kept the carrier of ${parcel.name}: ${err.message}`);
+    }
+    return false;
   }
 
   /** The widget's "Add" form: number, postal code, carrier, name. */

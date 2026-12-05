@@ -221,6 +221,20 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   widget = await content();
   assert.equal(widget.components[0].items[0].title, 'Lampe · Mondial Relay');
 
+  // The carrier alone: changed on the registration, no quota spent.
+  const edit = (carrier) =>
+    act(EDIT_ACTION, { postal_code: '75011', carrier, name: 'Lampe' }, { parcel: '48213067' });
+  await edit('colis_prive');
+  const change = w.api.requests.filter((r) => r.endpoint === 'changecarrier').at(-1);
+  assert.deepEqual(change.body, [{ number: '48213067', carrier_new: 100027 }]);
+  assert.equal(registers(), before + 1);
+  // Refused (5 changes already): deleted and registered again.
+  w.api.seventeen.refuseCarrierChange = true;
+  await edit('gls_fr');
+  assert.equal(registers(), before + 2);
+  const last = w.api.requests.filter((r) => r.endpoint === 'register').at(-1);
+  assert.deepEqual(last.body, [{ number: '48213067', carrier: 101272, param: '75011' }]);
+
   const removed = await act(REMOVE_ACTION, { parcel: '48213067' });
   assert.match(JSON.stringify(removed.data), /Lampe n'est plus suivi/);
   widget = await content();

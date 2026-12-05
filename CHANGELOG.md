@@ -15,7 +15,8 @@ the notes of the version's GitHub Release.
 - "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers
   first) and name. The postal code and carrier are sent to 17TRACK, which needs them for Mondial Relay.
 - "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form
-  pre-filled with its current values. "Delete" button: stop tracking a parcel.
+  pre-filled with its current values; a new carrier alone is changed on the 17TRACK registration
+  (`changecarrier`), a new postal code registers the parcel again. "Delete" button: stop tracking a parcel.
 - The widget shows the carrier next to each parcel.
 
 ### Changed

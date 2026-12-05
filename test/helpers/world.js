@@ -158,6 +158,16 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
             accepted.push(trackEntry(s.answers[number] ?? 'not-found', number));
           }
         }
+      } else if (endpoint === 'changecarrier') {
+        for (const number of numbers) {
+          if (!s.registered.has(number)) {
+            reject(number, -18019805);
+          } else if (s.refuseCarrierChange) {
+            reject(number, -18019807);
+          } else {
+            accepted.push({ number });
+          }
+        }
       } else if (endpoint === 'deletetrack') {
         for (const number of numbers) {
           s.registered.delete(number);

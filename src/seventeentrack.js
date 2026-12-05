@@ -217,6 +217,26 @@ export async function getTrackInfo(numbers, options) {
 }
 
 /** Forgets numbers on the 17TRACK account (free). */
+/**
+ * Changes the carrier of registered numbers, keeping their registration (the
+ * docs mention no quota for it). Refused after 5 changes, for a stopped
+ * number, or before the first result of the registration.
+ * @returns {Promise<{ accepted: Set<string>, rejected: Map<string, number> }>}
+ */
+export async function changeCarrier(items, options) {
+  const data = await call(
+    'changecarrier',
+    items.map(({ number, carrier }) => ({ number, carrier_new: carrier })),
+    options,
+  );
+  const accepted = new Set(
+    (Array.isArray(data?.accepted) ? data.accepted : [])
+      .filter((entry) => typeof entry?.number === 'string')
+      .map((entry) => entry.number.toUpperCase()),
+  );
+  return { accepted, rejected: rejectedOf(data) };
+}
+
 export async function deleteTrack(numbers, options) {
   await call(
     'deletetrack',
