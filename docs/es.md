@@ -29,7 +29,8 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
   problema, entregado. El texto original del transportista sigue visible en el detalle.
 - Un solo dispositivo, **«Seguimiento de paquetes»**, cuenta sus paquetes: en curso, en reparto, para recoger, con un
   problema y entregados. Nada que crear ni que borrar paquete por paquete.
-- Tres disparadores de escena (en reparto, entregado, paquete que requiere su atención) y tres acciones de escena
+- Ocho disparadores de escena (ha salido, en reparto, entrega prevista hoy, entregado, paquete que requiere su
+  atención, que espera ser recogido o que ya no avanza, problema de clave o de cuota) y tres acciones de escena
   (seguir un paquete, dejar de seguir un paquete, leer mis paquetes).
 - 10 paquetes seguidos como máximo. Un paquete entregado se archiva solo al cabo de 7 días (ajustable).
 
@@ -138,42 +139,59 @@ integración lo vuelve a intentar 24 horas después.
 
 ## Disparadores de escena
 
-| Disparador                      | Cuándo                                                                                                                        |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Un paquete está en reparto      | El repartidor lleva el paquete en su ruta de hoy.                                                                             |
-| Un paquete se ha entregado      | El transportista indica el paquete entregado (no para uno ya entregado al añadirlo).                                          |
-| Un paquete requiere su atención | El paquete espera en un punto de recogida o un casillero, o tiene un problema (entrega fallida, aduana, retraso, devolución). |
+| Disparador                      | Cuándo                                                                                                                                  |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Un paquete ha salido            | El transportista tiene el paquete: pasa de anunciado a en tránsito. No para uno ya en camino al añadirlo (a menudo Amazon).             |
+| Un paquete está en reparto      | El repartidor lleva el paquete en su ruta de hoy.                                                                                       |
+| Hay una entrega prevista hoy    | El transportista prevé entregar hoy un paquete anunciado o en tránsito. Una vez, desde las 7 h.                                         |
+| Un paquete se ha entregado      | El transportista indica el paquete entregado (no para uno ya entregado al añadirlo).                                                    |
+| Un paquete requiere su atención | El paquete espera en un punto de recogida o un casillero, o tiene un problema (entrega fallida, aduana, retraso, devolución).           |
+| Un paquete espera ser recogido  | El paquete lleva 3, luego 5, luego 7 días en un punto de recogida o un casillero.                                                       |
+| Un paquete ya no avanza         | Ningún paso nuevo desde hace 5 días en un paquete anunciado o en tránsito. Una vez por paso.                                            |
+| Problema de clave o de cuota    | 17TRACK o DHL rechaza la clave, se alcanza una cuota, quedan menos de 10 registros de 17TRACK o se agotan las consultas de DHL del día. |
 
-Los disparadores se activan para todos los paquetes. «Un paquete requiere su atención» puede limitarse a un motivo:
-«Para recoger» o «Problema». La información que se pasa a las acciones de la escena: nombre del paquete, número,
-transportista, estado, último paso, lugar y página de seguimiento (y el motivo).
+Cada disparador de paquete puede limitarse a uno o varios **transportistas**: el elegido para el paquete, si no el
+que reconoció 17TRACK; «Otros» cubre los que no están en la lista. «Un paquete requiere su atención» puede limitarse
+además a un motivo («Para recoger» o «Problema»), y «Un paquete espera ser recogido» a 3, 5 o 7 días. Un filtro
+vacío lo deja pasar todo.
+
+La información que se pasa a las acciones de la escena: nombre del paquete, número, transportista, estado, último
+paso, lugar y página de seguimiento. «Un paquete requiere su atención» añade el motivo en palabras («Para recoger» o
+«Problema») y su código; «Un paquete espera ser recogido» y «Un paquete ya no avanza» añaden el número de días.
+«Problema de clave o de cuota» puede limitarse a una fuente y a unos problemas; pasa la fuente, el problema y un
+mensaje que lo explica.
 
 Las versiones 1.0 ofrecían también un filtro «Paquete», que listaba los dispositivos de los paquetes: desapareció con
 ellos, y una escena que lo usaba se activa ahora para cada paquete.
 
-Un disparador se activa una vez por cambio de estado: un reinicio de Gladys o de la integración no lo vuelve a
-activar.
+Un disparador de paquete se activa una vez por cambio de estado, y cada recordatorio una vez: un reinicio de Gladys o
+de la integración no los vuelve a activar.
 
 ## Acciones de escena
 
 - **Seguir un paquete**: añade un paquete. El campo del número admite también un texto entero, como el asunto de un
-  correo de confirmación de pedido: se usa el primer número de seguimiento que contiene. Resultados: número, nombre,
-  estado, transportista y «Paquete nuevo» (1 o 0).
+  correo de confirmación de pedido: se usa el primer número de seguimiento que contiene. El transportista y el código
+  postal de entrega son opcionales y se comprueban como en el widget: sin transportista, se reconoce por el número;
+  Mondial Relay necesita el código postal. Resultados: número, nombre, estado, transportista y «Paquete nuevo» (1 o
+  0).
 - **Dejar de seguir un paquete**: por su nombre o su número. Resultado «Quitado»: 1, o 0 si ningún paquete coincide.
 - **Leer mis paquetes**: una frase como «Tiene 2 paquetes en curso: Zapatillas, en reparto hoy; Libro, esperando su
-  recogida.», y los números de paquetes en curso, en reparto, para recoger y con un problema.
+  recogida.», y los números de paquetes en curso, en reparto, para recoger, con un problema y entregados.
 
 ## Ejemplos de escenas
 
 - **Llega el repartidor**: disparador «Un paquete está en reparto», acción «Enviar un mensaje»: «El paquete {nombre
   del paquete} llega hoy ({transportista})». Añada una condición de presencia para avisar solo si no hay nadie en
   casa.
-- **Recordar el punto de recogida**: disparador «Un paquete requiere su atención», motivo «Para recoger», y un
-  mensaje «{nombre del paquete} le espera: {último paso}».
+- **Recordar el punto de recogida**: disparador «Un paquete espera ser recogido», 5 días, y un mensaje «{nombre del
+  paquete} le espera desde hace {días de espera} días: {lugar del último paso}».
+- **Reclamar al vendedor**: disparador «Un paquete ya no avanza», y un mensaje «{nombre del paquete} no se mueve desde
+  hace {días sin novedades} días».
 - **Resumen de la mañana**: disparador horario a las 8, acción «Leer mis paquetes», luego «Continuar solo si»
   paquetes en curso > 0, y un anuncio de voz de la frase.
 - **Seguimiento automático desde sus correos**: con una integración de correo, pase el asunto del correo de envío a
   la acción «Seguir un paquete».
+- **Una clave que renovar**: disparador «Problema de clave o de cuota», y un mensaje con su {mensaje}.
 
 ## Solución de problemas
 
@@ -207,6 +225,7 @@ activar.
 - Los textos de los pasos se quedan en el idioma del transportista.
 - Los disparadores siguen el ritmo de lectura y el de 17TRACK: «en reparto» puede llegar varias horas después de que
   el repartidor tome el paquete.
+- «Hay una entrega prevista hoy» depende de la fecha que da el transportista: no todos la dan.
 - 10 paquetes seguidos como máximo.
 - UPS, FedEx y USPS también tienen API oficiales, pero piden una cuenta profesional y una autenticación OAuth: esos
   transportistas pasan por 17TRACK.

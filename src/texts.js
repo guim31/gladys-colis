@@ -197,6 +197,34 @@ export const CONNECTION = {
 };
 
 // What keeps a source from being read (widget caption, action answers).
+// The problems of the "source_problem" scene trigger, in words.
+export const SOURCE_PROBLEMS = {
+  en: {
+    invalid_key: 'Key refused',
+    quota: 'Quota reached',
+    quota_low: 'Quota running low',
+    budget: "Today's readings used",
+  },
+  fr: {
+    invalid_key: 'Clé refusée',
+    quota: 'Quota atteint',
+    quota_low: 'Quota presque épuisé',
+    budget: 'Lectures du jour épuisées',
+  },
+  de: {
+    invalid_key: 'Schlüssel abgelehnt',
+    quota: 'Kontingent erreicht',
+    quota_low: 'Kontingent fast aufgebraucht',
+    budget: 'Abfragen für heute aufgebraucht',
+  },
+  es: {
+    invalid_key: 'Clave rechazada',
+    quota: 'Cuota alcanzada',
+    quota_low: 'Cuota casi agotada',
+    budget: 'Consultas del día agotadas',
+  },
+};
+
 export const ERRORS = {
   en: {
     invalid_key: ({ source }) => `${source} refuses the API key: check it in the configuration.`,

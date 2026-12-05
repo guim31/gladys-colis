@@ -28,6 +28,16 @@ the notes of the version's GitHub Release.
   to choose the carrier, instead of "Not found yet" for a day.
 - The widget shows the carrier next to each parcel.
 - The forms, tiles, status line and answers of the widget exist in English, French, German and Spanish.
+- Scene triggers "A parcel is shipped" (announced, then in transit; not for a parcel already on its way when added),
+  "A delivery is expected today" (once, from 7 am, when the carrier gives today's date), "A parcel waits to be picked
+  up" (after 3, 5 then 7 days), "A parcel no longer moves" (no new event for 5 days) and "A key or a quota is in
+  trouble" (key refused, quota reached or running low, DHL readings of the day used).
+- A "Carrier" filter on every parcel trigger: the carrier chosen for the parcel, otherwise the one 17TRACK
+  recognized, or "Others".
+- "A parcel needs you" gives the reason in words ("To pick up" or "Problem") besides its code.
+- The "Track a parcel" scene action takes the carrier and the delivery postal code, checked as in the widget: Mondial
+  Relay parcels can be added from a scene.
+- "Read my parcels" also gives the number of delivered parcels.
 
 ### Changed
 

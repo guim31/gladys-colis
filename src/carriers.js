@@ -63,6 +63,17 @@ export function carrierKeys(language) {
 
 export const isCarrier = (key) => Object.hasOwn(CARRIERS, key);
 
+// The scene triggers' carrier filter: a carrier of the list, or this.
+export const OTHER_CARRIER = 'other';
+
+/** The key of the list for a 17TRACK carrier code, or null. */
+export function carrierKeyOfCode(code) {
+  if (!Number.isInteger(code)) {
+    return null;
+  }
+  return Object.keys(CARRIERS).find((key) => CARRIERS[key].code === code) ?? null;
+}
+
 /** A postal code as carriers write it: 2 to 10 letters, digits, spaces or hyphens. */
 export function normalizePostalCode(value) {
   const text = typeof value === 'string' ? value.trim().toUpperCase().replace(/\s+/g, ' ') : '';

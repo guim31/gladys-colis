@@ -320,6 +320,200 @@
             "es": "Página de seguimiento"
           }
         }
+      ],
+      "fields": [
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -407,6 +601,200 @@
             "es": "Página de seguimiento"
           }
         }
+      ],
+      "fields": [
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
       ]
     },
     {
@@ -450,6 +838,198 @@
                 "fr": "Problème",
                 "de": "Problem",
                 "es": "Problema"
+              }
+            }
+          ]
+        },
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
               }
             }
           ]
@@ -530,10 +1110,1330 @@
           "key": "reason",
           "type": "string",
           "label": {
-            "en": "Reason (awaiting_pickup or problem)",
-            "fr": "Motif (awaiting_pickup ou problem)",
-            "de": "Grund (awaiting_pickup oder problem)",
-            "es": "Motivo (awaiting_pickup o problem)"
+            "en": "Reason code (awaiting_pickup or problem)",
+            "fr": "Code du motif (awaiting_pickup ou problem)",
+            "de": "Grund-Code (awaiting_pickup oder problem)",
+            "es": "Código del motivo (awaiting_pickup o problem)"
+          }
+        },
+        {
+          "key": "reason_text",
+          "type": "string",
+          "label": {
+            "en": "Reason (\"To pick up\" or \"Problem\")",
+            "fr": "Motif (« À retirer » ou « Problème »)",
+            "de": "Grund („Abholbereit“ oder „Problem“)",
+            "es": "Motivo («Para recoger» o «Problema»)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "parcel_shipped",
+      "label": {
+        "en": "A parcel is shipped",
+        "fr": "Un colis est expédié",
+        "de": "Eine Sendung ist verschickt",
+        "es": "Un paquete ha salido"
+      },
+      "description": {
+        "en": "The carrier has the parcel: it goes from announced to in transit. Not for a parcel already on its way when added (a number given at shipping, as Amazon does).",
+        "fr": "Le transporteur a pris le colis : il passe d'annoncé à en transit. Pas pour un colis déjà en route à son ajout (numéro donné à l'expédition, comme chez Amazon).",
+        "de": "Der Zusteller hat die Sendung übernommen: von angekündigt zu unterwegs. Nicht für eine Sendung, die beim Hinzufügen schon unterwegs war (Nummer erst beim Versand, wie bei Amazon).",
+        "es": "El transportista tiene el paquete: pasa de anunciado a en tránsito. No para un paquete ya en camino al añadirlo (número dado al enviarlo, como hace Amazon)."
+      },
+      "fields": [
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Parcel name",
+            "fr": "Nom du colis",
+            "de": "Name der Sendung",
+            "es": "Nombre del paquete"
+          }
+        },
+        {
+          "key": "number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "carrier",
+          "type": "string",
+          "label": {
+            "en": "Carrier",
+            "fr": "Transporteur",
+            "de": "Zusteller",
+            "es": "Transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Last event (carrier's text)",
+            "fr": "Dernière étape (texte du transporteur)",
+            "de": "Letzter Schritt (Text des Zustellers)",
+            "es": "Último paso (texto del transportista)"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Place of the last event",
+            "fr": "Lieu de la dernière étape",
+            "de": "Ort des letzten Schritts",
+            "es": "Lugar del último paso"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Tracking page",
+            "fr": "Page de suivi",
+            "de": "Verfolgungsseite",
+            "es": "Página de seguimiento"
+          }
+        }
+      ]
+    },
+    {
+      "key": "parcel_waiting_pickup",
+      "label": {
+        "en": "A parcel waits to be picked up",
+        "fr": "Un colis attend d'être retiré",
+        "de": "Eine Sendung wartet auf Abholung",
+        "es": "Un paquete espera ser recogido"
+      },
+      "description": {
+        "en": "Reminder after 3, 5 then 7 days at a pickup point or a locker, before the parcel goes back to the sender.",
+        "fr": "Rappel au bout de 3, 5 puis 7 jours en point relais ou en consigne, avant que le colis reparte chez l'expéditeur.",
+        "de": "Erinnerung nach 3, 5 und 7 Tagen an einer Abholstelle oder Packstation, bevor die Sendung zum Absender zurückgeht.",
+        "es": "Recordatorio a los 3, 5 y 7 días en un punto de recogida o un casillero, antes de que el paquete vuelva al remitente."
+      },
+      "fields": [
+        {
+          "key": "days",
+          "type": "multi_select",
+          "label": {
+            "en": "Waiting for (any if empty)",
+            "fr": "Depuis (tous si vide)",
+            "de": "Seit (alle, wenn leer)",
+            "es": "Desde hace (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "3",
+              "label": {
+                "en": "3 days",
+                "fr": "3 jours",
+                "de": "3 Tagen",
+                "es": "3 días"
+              }
+            },
+            {
+              "value": "5",
+              "label": {
+                "en": "5 days",
+                "fr": "5 jours",
+                "de": "5 Tagen",
+                "es": "5 días"
+              }
+            },
+            {
+              "value": "7",
+              "label": {
+                "en": "7 days",
+                "fr": "7 jours",
+                "de": "7 Tagen",
+                "es": "7 días"
+              }
+            }
+          ]
+        },
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Parcel name",
+            "fr": "Nom du colis",
+            "de": "Name der Sendung",
+            "es": "Nombre del paquete"
+          }
+        },
+        {
+          "key": "number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "carrier",
+          "type": "string",
+          "label": {
+            "en": "Carrier",
+            "fr": "Transporteur",
+            "de": "Zusteller",
+            "es": "Transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Last event (carrier's text)",
+            "fr": "Dernière étape (texte du transporteur)",
+            "de": "Letzter Schritt (Text des Zustellers)",
+            "es": "Último paso (texto del transportista)"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Place of the last event",
+            "fr": "Lieu de la dernière étape",
+            "de": "Ort des letzten Schritts",
+            "es": "Lugar del último paso"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Tracking page",
+            "fr": "Page de suivi",
+            "de": "Verfolgungsseite",
+            "es": "Página de seguimiento"
+          }
+        },
+        {
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days waiting",
+            "fr": "Jours d'attente",
+            "de": "Wartetage",
+            "es": "Días de espera"
+          }
+        }
+      ]
+    },
+    {
+      "key": "parcel_stalled",
+      "label": {
+        "en": "A parcel no longer moves",
+        "fr": "Un colis n'avance plus",
+        "de": "Eine Sendung kommt nicht voran",
+        "es": "Un paquete ya no avanza"
+      },
+      "description": {
+        "en": "No new event for 5 days, announced or in transit: time to contact the sender. Once per event.",
+        "fr": "Aucune nouvelle étape depuis 5 jours, annoncé ou en transit : le moment de relancer l'expéditeur. Une fois par étape.",
+        "de": "Seit 5 Tagen kein neuer Schritt, angekündigt oder unterwegs: Zeit, beim Absender nachzufragen. Einmal pro Schritt.",
+        "es": "Ningún paso nuevo desde hace 5 días, anunciado o en tránsito: es el momento de contactar con el remitente. Una vez por paso."
+      },
+      "fields": [
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Parcel name",
+            "fr": "Nom du colis",
+            "de": "Name der Sendung",
+            "es": "Nombre del paquete"
+          }
+        },
+        {
+          "key": "number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "carrier",
+          "type": "string",
+          "label": {
+            "en": "Carrier",
+            "fr": "Transporteur",
+            "de": "Zusteller",
+            "es": "Transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Last event (carrier's text)",
+            "fr": "Dernière étape (texte du transporteur)",
+            "de": "Letzter Schritt (Text des Zustellers)",
+            "es": "Último paso (texto del transportista)"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Place of the last event",
+            "fr": "Lieu de la dernière étape",
+            "de": "Ort des letzten Schritts",
+            "es": "Lugar del último paso"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Tracking page",
+            "fr": "Page de suivi",
+            "de": "Verfolgungsseite",
+            "es": "Página de seguimiento"
+          }
+        },
+        {
+          "key": "days",
+          "type": "number",
+          "label": {
+            "en": "Days without news",
+            "fr": "Jours sans nouvelle",
+            "de": "Tage ohne Neuigkeit",
+            "es": "Días sin novedades"
+          }
+        }
+      ]
+    },
+    {
+      "key": "parcel_due_today",
+      "label": {
+        "en": "A delivery is expected today",
+        "fr": "Une livraison est prévue aujourd'hui",
+        "de": "Eine Zustellung ist heute geplant",
+        "es": "Hay una entrega prevista hoy"
+      },
+      "description": {
+        "en": "The carrier plans to deliver the parcel today. Said once, from 7 am, for a parcel on its way; not every carrier gives a date.",
+        "fr": "Le transporteur prévoit de livrer le colis aujourd'hui. Dit une fois, à partir de 7 h, pour un colis en route ; tous les transporteurs ne donnent pas de date.",
+        "de": "Der Zusteller plant die Zustellung heute. Einmal gemeldet, ab 7 Uhr, für eine Sendung unterwegs; nicht jeder Zusteller nennt ein Datum.",
+        "es": "El transportista prevé entregar el paquete hoy. Se avisa una vez, desde las 7 h, para un paquete en camino; no todos los transportistas dan una fecha."
+      },
+      "fields": [
+        {
+          "key": "carrier_key",
+          "type": "multi_select",
+          "label": {
+            "en": "Carrier (any if empty)",
+            "fr": "Transporteur (tous si vide)",
+            "de": "Zusteller (alle, wenn leer)",
+            "es": "Transportista (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Others",
+                "fr": "Autres",
+                "de": "Andere",
+                "es": "Otros"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Parcel name",
+            "fr": "Nom du colis",
+            "de": "Name der Sendung",
+            "es": "Nombre del paquete"
+          }
+        },
+        {
+          "key": "number",
+          "type": "string",
+          "label": {
+            "en": "Tracking number",
+            "fr": "Numéro de suivi",
+            "de": "Sendungsnummer",
+            "es": "Número de seguimiento"
+          }
+        },
+        {
+          "key": "carrier",
+          "type": "string",
+          "label": {
+            "en": "Carrier",
+            "fr": "Transporteur",
+            "de": "Zusteller",
+            "es": "Transportista"
+          }
+        },
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "Statut",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "event",
+          "type": "string",
+          "label": {
+            "en": "Last event (carrier's text)",
+            "fr": "Dernière étape (texte du transporteur)",
+            "de": "Letzter Schritt (Text des Zustellers)",
+            "es": "Último paso (texto del transportista)"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Place of the last event",
+            "fr": "Lieu de la dernière étape",
+            "de": "Ort des letzten Schritts",
+            "es": "Lugar del último paso"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Tracking page",
+            "fr": "Page de suivi",
+            "de": "Verfolgungsseite",
+            "es": "Página de seguimiento"
+          }
+        }
+      ]
+    },
+    {
+      "key": "source_problem",
+      "label": {
+        "en": "A key or a quota is in trouble",
+        "fr": "Problème de clé ou de quota",
+        "de": "Problem mit Schlüssel oder Kontingent",
+        "es": "Problema de clave o de cuota"
+      },
+      "description": {
+        "en": "17TRACK or DHL refuses the key, a quota is reached, fewer than 10 17TRACK registrations are left, or the DHL readings of the day are used.",
+        "fr": "17TRACK ou DHL refuse la clé, un quota est atteint, il reste moins de 10 enregistrements 17TRACK, ou les lectures DHL du jour sont épuisées.",
+        "de": "17TRACK oder DHL lehnt den Schlüssel ab, ein Kontingent ist erreicht, weniger als 10 17TRACK-Registrierungen sind übrig oder die DHL-Abfragen des Tages sind aufgebraucht.",
+        "es": "17TRACK o DHL rechaza la clave, se alcanza una cuota, quedan menos de 10 registros de 17TRACK o se agotan las consultas de DHL del día."
+      },
+      "fields": [
+        {
+          "key": "source",
+          "type": "select",
+          "label": {
+            "en": "Source (any if empty)",
+            "fr": "Source (toutes si vide)",
+            "de": "Quelle (alle, wenn leer)",
+            "es": "Fuente (todas si está vacía)"
+          },
+          "options": [
+            {
+              "value": "17track",
+              "label": {
+                "en": "17TRACK",
+                "fr": "17TRACK",
+                "de": "17TRACK",
+                "es": "17TRACK"
+              }
+            },
+            {
+              "value": "dhl",
+              "label": {
+                "en": "DHL",
+                "fr": "DHL",
+                "de": "DHL",
+                "es": "DHL"
+              }
+            }
+          ]
+        },
+        {
+          "key": "problem",
+          "type": "multi_select",
+          "label": {
+            "en": "Problem (any if empty)",
+            "fr": "Problème (tous si vide)",
+            "de": "Problem (alle, wenn leer)",
+            "es": "Problema (todos si está vacío)"
+          },
+          "options": [
+            {
+              "value": "invalid_key",
+              "label": {
+                "en": "Key refused",
+                "fr": "Clé refusée",
+                "de": "Schlüssel abgelehnt",
+                "es": "Clave rechazada"
+              }
+            },
+            {
+              "value": "quota",
+              "label": {
+                "en": "Quota reached",
+                "fr": "Quota atteint",
+                "de": "Kontingent erreicht",
+                "es": "Cuota alcanzada"
+              }
+            },
+            {
+              "value": "quota_low",
+              "label": {
+                "en": "Quota running low",
+                "fr": "Quota presque épuisé",
+                "de": "Kontingent fast aufgebraucht",
+                "es": "Cuota casi agotada"
+              }
+            },
+            {
+              "value": "budget",
+              "label": {
+                "en": "Today's readings used",
+                "fr": "Lectures du jour épuisées",
+                "de": "Abfragen für heute aufgebraucht",
+                "es": "Consultas del día agotadas"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "source_name",
+          "type": "string",
+          "label": {
+            "en": "Source",
+            "fr": "Source",
+            "de": "Quelle",
+            "es": "Fuente"
+          }
+        },
+        {
+          "key": "problem_text",
+          "type": "string",
+          "label": {
+            "en": "Problem",
+            "fr": "Problème",
+            "de": "Problem",
+            "es": "Problema"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Message",
+            "fr": "Message",
+            "de": "Meldung",
+            "es": "Mensaje"
           }
         }
       ]
@@ -582,6 +2482,222 @@
             "fr": "Nom (facultatif)",
             "de": "Name (optional)",
             "es": "Nombre (opcional)"
+          }
+        },
+        {
+          "key": "carrier",
+          "type": "select",
+          "required": false,
+          "label": {
+            "en": "Carrier",
+            "fr": "Transporteur",
+            "de": "Zusteller",
+            "es": "Transportista"
+          },
+          "options": [
+            {
+              "value": "auto",
+              "label": {
+                "en": "Automatic detection",
+                "fr": "Détection automatique",
+                "de": "Automatisch erkennen",
+                "es": "Detección automática"
+              }
+            },
+            {
+              "value": "vinted_go",
+              "label": {
+                "en": "Vinted Go",
+                "fr": "Vinted Go",
+                "de": "Vinted Go",
+                "es": "Vinted Go"
+              }
+            },
+            {
+              "value": "relais_colis",
+              "label": {
+                "en": "Relais Colis",
+                "fr": "Relais Colis",
+                "de": "Relais Colis",
+                "es": "Relais Colis"
+              }
+            },
+            {
+              "value": "colis_prive",
+              "label": {
+                "en": "Colis Privé",
+                "fr": "Colis Privé",
+                "de": "Colis Privé",
+                "es": "Colis Privé"
+              }
+            },
+            {
+              "value": "mondial_relay",
+              "label": {
+                "en": "Mondial Relay",
+                "fr": "Mondial Relay",
+                "de": "Mondial Relay",
+                "es": "Mondial Relay"
+              }
+            },
+            {
+              "value": "chronopost",
+              "label": {
+                "en": "Chronopost",
+                "fr": "Chronopost",
+                "de": "Chronopost",
+                "es": "Chronopost"
+              }
+            },
+            {
+              "value": "colissimo",
+              "label": {
+                "en": "Colissimo (La Poste)",
+                "fr": "Colissimo (La Poste)",
+                "de": "Colissimo (La Poste)",
+                "es": "Colissimo (La Poste)"
+              }
+            },
+            {
+              "value": "asendia",
+              "label": {
+                "en": "Asendia",
+                "fr": "Asendia",
+                "de": "Asendia",
+                "es": "Asendia"
+              }
+            },
+            {
+              "value": "tnt_fr",
+              "label": {
+                "en": "TNT",
+                "fr": "TNT",
+                "de": "TNT",
+                "es": "TNT"
+              }
+            },
+            {
+              "value": "geodis",
+              "label": {
+                "en": "Geodis",
+                "fr": "Geodis",
+                "de": "Geodis",
+                "es": "Geodis"
+              }
+            },
+            {
+              "value": "gls_fr",
+              "label": {
+                "en": "GLS",
+                "fr": "GLS",
+                "de": "GLS",
+                "es": "GLS"
+              }
+            },
+            {
+              "value": "dpd_fr",
+              "label": {
+                "en": "DPD",
+                "fr": "DPD",
+                "de": "DPD",
+                "es": "DPD"
+              }
+            },
+            {
+              "value": "dhl_paket",
+              "label": {
+                "en": "DHL Paket",
+                "fr": "DHL Paket",
+                "de": "DHL Paket",
+                "es": "DHL Paket"
+              }
+            },
+            {
+              "value": "hermes",
+              "label": {
+                "en": "Hermes",
+                "fr": "Hermes",
+                "de": "Hermes",
+                "es": "Hermes"
+              }
+            },
+            {
+              "value": "bpost",
+              "label": {
+                "en": "Bpost",
+                "fr": "Bpost",
+                "de": "Bpost",
+                "es": "Bpost"
+              }
+            },
+            {
+              "value": "correos",
+              "label": {
+                "en": "Correos",
+                "fr": "Correos",
+                "de": "Correos",
+                "es": "Correos"
+              }
+            },
+            {
+              "value": "amazon_fr",
+              "label": {
+                "en": "Amazon",
+                "fr": "Amazon",
+                "de": "Amazon",
+                "es": "Amazon"
+              }
+            },
+            {
+              "value": "ups",
+              "label": {
+                "en": "UPS",
+                "fr": "UPS",
+                "de": "UPS",
+                "es": "UPS"
+              }
+            },
+            {
+              "value": "fedex",
+              "label": {
+                "en": "FedEx",
+                "fr": "FedEx",
+                "de": "FedEx",
+                "es": "FedEx"
+              }
+            },
+            {
+              "value": "dhl_express",
+              "label": {
+                "en": "DHL Express",
+                "fr": "DHL Express",
+                "de": "DHL Express",
+                "es": "DHL Express"
+              }
+            }
+          ]
+        },
+        {
+          "key": "postal_code",
+          "type": "string",
+          "required": false,
+          "label": {
+            "en": "Delivery postal code",
+            "fr": "Code postal de livraison",
+            "de": "Postleitzahl der Lieferadresse",
+            "es": "Código postal de entrega"
+          },
+          "description": {
+            "en": "Required for Mondial Relay, useful for GLS, DPD, Colis Privé, Geodis, DHL Paket and Bpost.",
+            "fr": "Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.",
+            "de": "Pflicht für Mondial Relay, nützlich für GLS, DPD, Colis Privé, Geodis, DHL Paket und Bpost.",
+            "es": "Obligatorio para Mondial Relay, útil para GLS, DPD, Colis Privé, Geodis, DHL Paket y Bpost."
+          },
+          "placeholder": {
+            "en": "e.g. 31000",
+            "fr": "ex. 31000",
+            "de": "z. B. 31000",
+            "es": "p. ej. 31000"
           }
         }
       ],
@@ -753,6 +2869,16 @@
             "fr": "Avec un problème",
             "de": "Mit Problem",
             "es": "Con un problema"
+          }
+        },
+        {
+          "key": "delivered",
+          "type": "number",
+          "label": {
+            "en": "Delivered",
+            "fr": "Livrés",
+            "de": "Zugestellt",
+            "es": "Entregados"
           }
         }
       ]

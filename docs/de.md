@@ -29,8 +29,9 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
   zugestellt. Der Originaltext des Zustellers bleibt in den Details sichtbar.
 - Ein einziges Gerät, **„Sendungsverfolgung“**, zählt deine Sendungen: unterwegs, in Zustellung, abholbereit, mit
   Problem und zugestellt. Nichts pro Sendung anzulegen oder zu löschen.
-- Drei Szenen-Auslöser (in Zustellung, zugestellt, Sendung braucht dich) und drei Szenen-Aktionen (Sendung verfolgen,
-  Sendung nicht mehr verfolgen, meine Sendungen lesen).
+- Acht Szenen-Auslöser (verschickt, in Zustellung, Zustellung heute geplant, zugestellt, Sendung braucht dich, wartet
+  auf Abholung oder kommt nicht voran, Problem mit Schlüssel oder Kontingent) und drei Szenen-Aktionen (Sendung
+  verfolgen, Sendung nicht mehr verfolgen, meine Sendungen lesen).
 - Höchstens 10 verfolgte Sendungen. Eine zugestellte Sendung wird nach 7 Tagen von selbst archiviert (einstellbar).
 
 ## Voraussetzungen
@@ -143,41 +144,59 @@ versucht es die Integration 24 Stunden später erneut.
 
 ## Szenen-Auslöser
 
-| Auslöser                       | Wann                                                                                                                                   |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Eine Sendung ist in Zustellung | Der Fahrer hat die Sendung für die heutige Tour.                                                                                       |
-| Eine Sendung ist zugestellt    | Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).                                  |
-| Eine Sendung braucht dich      | Die Sendung wartet an einer Abholstelle oder Packstation oder hat ein Problem (Zustellung gescheitert, Zoll, Verspätung, Rücksendung). |
+| Auslöser                              | Wann                                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eine Sendung ist verschickt           | Der Zusteller hat die Sendung übernommen: von angekündigt zu unterwegs. Nicht bei einer beim Hinzufügen schon unterwegs (oft Amazon).                                      |
+| Eine Sendung ist in Zustellung        | Der Fahrer hat die Sendung für die heutige Tour.                                                                                                                           |
+| Eine Zustellung ist heute geplant     | Der Zusteller plant, eine angekündigte oder unterwegs befindliche Sendung heute zuzustellen. Einmal, ab 7 Uhr.                                                             |
+| Eine Sendung ist zugestellt           | Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).                                                                      |
+| Eine Sendung braucht dich             | Die Sendung wartet an einer Abholstelle oder Packstation oder hat ein Problem (Zustellung gescheitert, Zoll, Verspätung, Rücksendung).                                     |
+| Eine Sendung wartet auf Abholung      | Die Sendung liegt seit 3, dann 5, dann 7 Tagen an einer Abholstelle oder Packstation.                                                                                      |
+| Eine Sendung kommt nicht voran        | Seit 5 Tagen kein neuer Schritt bei einer angekündigten oder unterwegs befindlichen Sendung. Einmal pro Schritt.                                                           |
+| Problem mit Schlüssel oder Kontingent | 17TRACK oder DHL lehnt den Schlüssel ab, ein Kontingent ist erreicht, weniger als 10 17TRACK-Registrierungen sind übrig oder die DHL-Abfragen des Tages sind aufgebraucht. |
 
-Die Auslöser feuern für alle Sendungen. „Eine Sendung braucht dich“ lässt sich auf einen Grund beschränken:
-„Abholbereit“ oder „Problem“. Die an die Szenen-Aktionen übergebenen Angaben: Name der Sendung, Nummer, Zusteller,
-Status, letzter Schritt, Ort und Verfolgungsseite (und der Grund).
+Jeder Sendungs-Auslöser lässt sich auf einen oder mehrere **Zusteller** beschränken: den für die Sendung gewählten,
+sonst den von 17TRACK erkannten; „Andere“ deckt die ab, die nicht in der Liste stehen. „Eine Sendung braucht dich“
+lässt sich zudem auf einen Grund beschränken („Abholbereit“ oder „Problem“), „Eine Sendung wartet auf Abholung“ auf
+3, 5 oder 7 Tage. Ein leerer Filter lässt alles durch.
+
+Die an die Szenen-Aktionen übergebenen Angaben: Name der Sendung, Nummer, Zusteller, Status, letzter Schritt, Ort und
+Verfolgungsseite. „Eine Sendung braucht dich“ fügt den Grund in Worten („Abholbereit“ oder „Problem“) und seinen Code
+hinzu, „Eine Sendung wartet auf Abholung“ und „Eine Sendung kommt nicht voran“ die Zahl der Tage. „Problem mit
+Schlüssel oder Kontingent“ lässt sich auf eine Quelle und auf Probleme beschränken; er übergibt die Quelle, das
+Problem und eine erklärende Meldung.
 
 Die Versionen 1.0 boten auch einen Filter „Sendung“, der die Geräte der Sendungen auflistete: Er ist mit ihnen
 verschwunden, und eine Szene, die ihn nutzte, feuert jetzt für jede Sendung.
 
-Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der Integration löst ihn nicht erneut aus.
+Ein Sendungs-Auslöser feuert einmal pro Statuswechsel, jede Erinnerung einmal: Ein Neustart von Gladys oder der
+Integration löst sie nicht erneut aus.
 
 ## Szenen-Aktionen
 
 - **Sendung verfolgen**: fügt eine Sendung hinzu. Das Nummernfeld nimmt auch einen ganzen Text, etwa den Betreff
-  einer Versandbestätigung: Die erste Sendungsnummer darin wird verwendet. Ergebnisse: Nummer, Name, Status,
-  Zusteller und „Neue Sendung“ (1 oder 0).
+  einer Versandbestätigung: Die erste Sendungsnummer darin wird verwendet. Zusteller und Postleitzahl der
+  Lieferadresse sind optional und werden wie im Widget geprüft: Ohne Zusteller wird er an der Nummer erkannt; Mondial
+  Relay braucht die Postleitzahl. Ergebnisse: Nummer, Name, Status, Zusteller und „Neue Sendung“ (1 oder 0).
 - **Sendung nicht mehr verfolgen**: nach Name oder Nummer. Ergebnis „Entfernt“: 1, oder 0, wenn keine Sendung passt.
 - **Meine Sendungen lesen**: ein Satz wie „Du hast 2 Sendungen unterwegs: Schuhe, heute in Zustellung; Buch,
-  abholbereit.“ und die Zahl der Sendungen unterwegs, in Zustellung, abholbereit und mit Problem.
+  abholbereit.“ und die Zahl der Sendungen unterwegs, in Zustellung, abholbereit, mit Problem und zugestellt.
 
 ## Szenenbeispiele
 
 - **Der Fahrer kommt**: Auslöser „Eine Sendung ist in Zustellung“, Aktion „Nachricht senden“: „Die Sendung {Name
   der Sendung} kommt heute ({Zusteller})“. Füge eine Anwesenheitsbedingung hinzu, um nur zu warnen, wenn niemand zu
   Hause ist.
-- **An die Packstation denken**: Auslöser „Eine Sendung braucht dich“, Grund „Abholbereit“, dann eine Nachricht
-  „{Name der Sendung} wartet auf dich: {letzter Schritt}“.
+- **An die Packstation denken**: Auslöser „Eine Sendung wartet auf Abholung“, 5 Tage, dann eine Nachricht „{Name der
+  Sendung} wartet seit {Wartetage} Tagen auf dich: {Ort des letzten Schritts}“.
+- **Beim Verkäufer nachhaken**: Auslöser „Eine Sendung kommt nicht voran“, dann eine Nachricht „{Name der Sendung}
+  bewegt sich seit {Tage ohne Neuigkeit} Tagen nicht“.
 - **Überblick am Morgen**: Zeitauslöser um 8 Uhr, Aktion „Meine Sendungen lesen“, dann „Nur fortfahren, wenn“
   Sendungen unterwegs > 0, und eine Sprachansage des Satzes.
 - **Automatische Verfolgung aus deinen Mails**: Gib mit einer Mail-Integration den Betreff der Versandmail an die
   Aktion „Sendung verfolgen“ weiter.
+- **Ein Schlüssel zum Erneuern**: Auslöser „Problem mit Schlüssel oder Kontingent“, dann eine Nachricht mit seiner
+  {Meldung}.
 
 ## Fehlerbehebung
 
@@ -211,6 +230,7 @@ Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der 
 - Die Texte der Schritte bleiben in der Sprache des Zustellers.
 - Die Auslöser folgen dem Lesetakt und dem von 17TRACK: „in Zustellung“ kann mehrere Stunden nach der Übernahme durch
   den Fahrer kommen.
+- „Eine Zustellung ist heute geplant“ hängt vom Datum ab, das der Zusteller nennt: Nicht jeder nennt eines.
 - Höchstens 10 verfolgte Sendungen.
 - UPS, FedEx und USPS haben auch offizielle APIs, sie verlangen aber ein Geschäftskonto und eine
   OAuth-Authentifizierung: Diese Zusteller laufen über 17TRACK.

@@ -205,6 +205,10 @@ code de ce dépôt. Compléter ce fichier quand un nouveau piège est découvert
 - Le cœur met le contenu d'un widget en cache par (réglages, langue, unités) : pré-localiser
   d'après `language` est correct.
 - Les filtres de scène ne font qu'égalité et appartenance : un seuil reste le travail d'un capteur.
+- Un déclencheur (vérifié en 5.3.7) : au plus 10 `fields` et 20 `variables`. Les `fields` sont des filtres
+  (`string`, `number`, `select`, `multi_select`, `section`, jamais `boolean`) ; vide, un filtre laisse tout passer ;
+  sa clé doit aussi être dans `data`, et une valeur `select` y est comparée en texte. Les `variables` sont une liste
+  blanche, converties au type déclaré : un nombre de jours se déclare `number`.
 - **Les clés de widgets, de déclencheurs et d'actions sont figées une fois publiées.**
 - `gladys_version` `>=5.1.0` dès qu'il y a widgets, déclencheurs ou actions de scène.
 
@@ -270,6 +274,13 @@ rejected: [{ number, error: { code } }] } }`, refus global : `code` ≠ 0 et `da
   Jusqu'à la 1.0, un appareil par colis (`externalIds('parcel', numéro)`) : ces appareils restent dans Gladys sans
   nouvel état (le SDK ne peut pas supprimer d'appareil), l'utilisateur les supprime. Le détail d'un colis se lit dans
   le widget. Les déclencheurs n'ont plus de filtre « Colis » (il listait ces appareils).
+- **Déclencheurs** : les quatre de statut (`TRIGGERS`) et « expédié » partent dans `apply()`, sur un changement de
+  statut ; « expédié » seulement depuis annoncé, ou pour un colis dont l'étape est postérieure à son ajout (Amazon
+  donne le numéro à l'expédition). Les rappels (attend d'être retiré 3/5/7 j, n'avance plus 5 j, livraison prévue
+  aujourd'hui) sont calculés à chaque tick par `remind()` ; leur état (`pickupReminded`, `stalledEvent`, `dueDay`)
+  est gardé dans `/data` pour qu'un redémarrage ne les répète pas. Le filtre `carrier_key` : transporteur choisi,
+  sinon code 17TRACK connu de `CARRIERS`, sinon `other`. `test/scene-triggers.test.js` compare chaque événement à sa
+  déclaration.
 - **Budget DHL** : compteur par jour UTC dans `/data` (240 au plus), et l'intervalle s'étire à
   `24 h × colis DHL / 200` pour laisser de la place aux lectures forcées.
 - **Aucune réponse réelle** n'a pu être relevée (proxy de la session : `api.17track.net`, `api-eu.dhl.com`,
