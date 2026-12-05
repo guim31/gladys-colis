@@ -132,7 +132,7 @@ const TILES = [
   { status: 'in_transit', label: 'En transit', icon: 'send' },
 ];
 
-/** "Summary tiles": how many parcels in each status that calls for the user. */
+/** "Tracking summary" setting: how many parcels in each status that calls for the user. */
 export const summaryTiles = (parcels) =>
   TILES.map(({ status, label, icon }) => ({
     type: 'value',

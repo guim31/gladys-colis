@@ -904,10 +904,10 @@
           "type": "boolean",
           "default": true,
           "label": {
-            "en": "Summary tiles",
-            "fr": "Tuiles de résumé",
-            "de": "Übersichtskacheln",
-            "es": "Mosaicos de resumen"
+            "en": "Tracking summary",
+            "fr": "Résumé des suivis",
+            "de": "Sendungsübersicht",
+            "es": "Resumen de seguimientos"
           }
         }
       ]
