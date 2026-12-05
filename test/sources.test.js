@@ -220,7 +220,10 @@ test('DHL: request, language, and errors sorted by kind', async () => {
 test('tracking numbers: normalized, extracted from a text, DHL shapes', () => {
   assert.equal(normalizeNumber(' 1z 999 aa1-0123-456784 '), '1Z999AA10123456784');
   assert.equal(normalizeNumber('hello world'), null);
-  assert.equal(normalizeNumber('ABCDEFGH1234'), null, 'five digits at least');
+  assert.equal(normalizeNumber('ABCDEFGHIJKL'), null, 'one digit at least');
+  assert.equal(normalizeNumber('1kpwzt48qhmb'), '1KPWZT48QHMB', 'Geodis: three digits');
+  assert.equal(extractNumber('Envoi 1KPWZT48QHMB'), null, 'in a text, five digits at least');
+  assert.equal(extractNumber('Votre colis 2 arrive demain'), null);
   assert.equal(normalizeNumber('1'.repeat(41)), null);
   assert.equal(normalizeNumber(12345678901), '12345678901');
   assert.equal(

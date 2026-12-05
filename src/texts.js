@@ -228,7 +228,7 @@ export const ERRORS = {
 export const MESSAGES = {
   en: {
     invalidNumber: ({ value }) =>
-      `"${value}" is not a tracking number (8 to 40 letters and digits, 5 digits at least).`,
+      `"${value}" is not a tracking number (8 to 40 letters and digits, one digit at least).`,
     tooMany: ({ max }) => `${max} parcels are tracked already: remove one first.`,
     added: ({ name, status }) => `${name} is tracked. Status: ${status}.`,
     addedCreate: 'Create its device in the Discover tab to see it in Gladys.',
@@ -245,7 +245,7 @@ export const MESSAGES = {
   },
   fr: {
     invalidNumber: ({ value }) =>
-      `« ${value} » n'est pas un numéro de suivi (8 à 40 lettres et chiffres, dont 5 chiffres au moins).`,
+      `« ${value} » n'est pas un numéro de suivi (8 à 40 lettres et chiffres, dont un chiffre au moins).`,
     tooMany: ({ max }) => `${max} colis sont déjà suivis : retirez-en un d'abord.`,
     added: ({ name, status }) => `${name} est suivi. Statut : ${status}.`,
     addedCreate: "Créez son appareil dans l'onglet Découverte pour le voir dans Gladys.",
@@ -264,7 +264,7 @@ export const MESSAGES = {
   },
   de: {
     invalidNumber: ({ value }) =>
-      `„${value}“ ist keine Sendungsnummer (8 bis 40 Buchstaben und Ziffern, mindestens 5 Ziffern).`,
+      `„${value}“ ist keine Sendungsnummer (8 bis 40 Buchstaben und Ziffern, mindestens eine Ziffer).`,
     tooMany: ({ max }) => `Es werden schon ${max} Sendungen verfolgt: Entferne zuerst eine.`,
     added: ({ name, status }) => `${name} wird verfolgt. Status: ${status}.`,
     addedCreate: 'Lege ihr Gerät im Tab „Entdecken“ an, um sie in Gladys zu sehen.',
@@ -283,7 +283,7 @@ export const MESSAGES = {
   },
   es: {
     invalidNumber: ({ value }) =>
-      `«${value}» no es un número de seguimiento (de 8 a 40 letras y cifras, al menos 5 cifras).`,
+      `«${value}» no es un número de seguimiento (de 8 a 40 letras y cifras, al menos una cifra).`,
     tooMany: ({ max }) => `Ya se siguen ${max} paquetes: quite uno primero.`,
     added: ({ name, status }) => `${name} está en seguimiento. Estado: ${status}.`,
     addedCreate: 'Cree su dispositivo en la pestaña Descubrir para verlo en Gladys.',
