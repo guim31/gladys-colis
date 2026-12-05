@@ -280,6 +280,13 @@ export async function createWorld({
 export const track = (world, number, name) =>
   world.fake.action('track_parcel', name === undefined ? { number } : { number, name });
 
+/** Add a parcel with the widget's "Add" form; resolves with the ack. */
+export const add = (world, number) =>
+  world.fake.widgetAction('parcels', 'add_parcel', {}, { values: { number } });
+
+/** The answer of an action, whatever its shape, as one string. */
+export const answerOf = (ack) => JSON.stringify(ack.data);
+
 /** The discovered device of a parcel. */
 export const discovered = (world, number) =>
   world.fake.discoveredDevices.find((device) => device.external_id.endsWith(`:${number}`));

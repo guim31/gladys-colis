@@ -91,7 +91,7 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
   const fr = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
   // The summary tiles first, coloured like the badges of the list.
   assert.deepEqual(
-    fr.components.slice(0, 4).map((c) => [c.type, c.label.fr, c.value, c.color]),
+    fr.components.slice(0, 4).map((c) => [c.type, c.label, c.value, c.color]),
     [
       ['value', 'Livré', 1, 'success'],
       ['value', 'À retirer', 0, 'warning'],
@@ -128,7 +128,7 @@ test('the parcels with a problem: a status line, within the budget of the core',
   await track(w, NUMBERS.problem, 'Livre');
   let widget = await content();
   assert.deepEqual(
-    statusOf(widget).items.map((item) => [item.label.fr, item.value, item.icon, item.color]),
+    statusOf(widget).items.map((item) => [item.label, item.value, item.icon, item.color]),
     [['Colis à problème', 1, 'alert-triangle', 'danger']],
   );
   // "Edit <name>" takes the last place left by the tiles, then gives it back.
@@ -171,7 +171,7 @@ test('a carrier 17TRACK cannot tell: said on the card, chosen with Edit', async 
   const refused = await card();
   assert.deepEqual(
     [refused.badge.text, refused.subtitle],
-    ['Non reconnu', 'Transporteur non reconnu : choisissez-le avec « Modifier »'],
+    ['Non reconnu', 'Transporteur inconnu : voir « Modifier »'],
   );
   w.api.seventeen.undetected.delete(number);
   await w.fake.widgetAction('parcels', CHOOSE_ACTION, {}, { values: { parcel: number } });
@@ -204,7 +204,7 @@ test('the widget: empty list, too many parcels, a source problem', async (t) => 
   assert.deepEqual(content.components.at(-1), {
     type: 'text',
     variant: 'body',
-    text: '2 colis non affichés : 1 en transit, 1 pas encore lu. DHL refuses the API key: check it in the configuration.',
+    text: '2 parcels not shown: 1 in transit, 1 not read yet. DHL refuses the API key: check it in the configuration.',
   });
   assert.equal(content.components.filter((c) => c.type === 'text').length, 1);
 });

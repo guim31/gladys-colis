@@ -12,53 +12,53 @@
 // -----------------------------------------------------------------------------
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
-import { ERRORS, pick, STATUS_LABELS, WIDGET_TEXT, CONNECTION } from './texts.js';
+import {
+  CONNECTION,
+  editLabel,
+  ERRORS,
+  HIDDEN_PHRASES,
+  MESSAGES,
+  pick,
+  STATUS_LABELS,
+  WIDGET_PHRASES,
+  WIDGET_TEXT,
+} from './texts.js';
 import { AUTO, CARRIERS, carrierKeys } from './carriers.js';
 import { DISPLAY_ORDER } from './status.js';
-import { frOnly, WIDGET_KEY } from './tracker.js';
+import { inAllLanguages, WIDGET_KEY } from './tracker.js';
 
 export const ADD_ACTION = 'add_parcel';
 export const CHOOSE_ACTION = 'choose_parcel';
 export const EDIT_ACTION = 'edit_parcel';
 
-// "2 colis non affichés : 1 en transit, 1 livré." (French only for now)
-const HIDDEN_PHRASES = {
-  awaiting_pickup: ['à retirer', 'à retirer'],
-  problem: ['avec un problème', 'avec un problème'],
-  out_for_delivery: ['en livraison', 'en livraison'],
-  in_transit: ['en transit', 'en transit'],
-  info_received: ['annoncé', 'annoncés'],
-  not_found: ['pas encore connu', 'pas encore connus'],
-  pending: ['pas encore lu', 'pas encore lus'],
-  delivered: ['livré', 'livrés'],
-};
+/** A text of the widget in `language`. */
+const say = (key, language) => pick(WIDGET_TEXT[key], language);
 
-export function hiddenSummary(parcels) {
+/** "2 colis non affichés : 1 en transit, 1 livré." */
+export function hiddenSummary(parcels, language = 'en') {
+  const phrases = pick(HIDDEN_PHRASES, language);
   const parts = DISPLAY_ORDER.map((status) => {
     const count = parcels.filter((parcel) => parcel.status === status).length;
-    return count === 0 ? null : `${count} ${HIDDEN_PHRASES[status][count > 1 ? 1 : 0]}`;
+    return count === 0 ? null : `${count} ${phrases[status][count > 1 ? 1 : 0]}`;
   }).filter(Boolean);
-  const total = parcels.length;
-  return `${total} colis non affiché${total > 1 ? 's' : ''} : ${parts.join(', ')}.`;
+  return pick(WIDGET_PHRASES, language).hidden({ count: parcels.length, phrase: parts.join(', ') });
 }
 
 /** The carrier the list shows next to the parcel: 17TRACK's, else the user's. */
 const carrierOf = (parcel) => parcel.carrier ?? CARRIERS[parcel.carrierKey]?.name ?? null;
 
 /** A choice among the tracked parcels, the first one preselected. */
-const parcelField = (parcels) => ({
+const parcelField = (parcels, language) => ({
   key: 'parcel',
   type: 'select',
   required: true,
   default: parcels[0].number,
-  label: frOnly('Colis'),
+  label: say('parcel', language),
   options: parcels.map((parcel) => ({
     value: parcel.number,
-    label: frOnly(
-      truncate(
-        parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
-        40,
-      ),
+    label: truncate(
+      parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
+      40,
     ),
   })),
 });
@@ -68,19 +68,19 @@ const carrierField = (language, current) => ({
   type: 'select',
   required: false,
   default: current ?? AUTO,
-  label: frOnly('Transporteur'),
+  label: say('carrier', language),
   options: [
-    { value: AUTO, label: frOnly('Détection automatique') },
-    ...carrierKeys(language).map((key) => ({ value: key, label: frOnly(CARRIERS[key].name) })),
+    { value: AUTO, label: say('auto_detect', language) },
+    ...carrierKeys(language).map((key) => ({ value: key, label: CARRIERS[key].name })),
   ],
 });
 
 /** "Edit", first step: choose the parcel. */
-export const chooseButton = (parcels) => ({
+export const chooseButton = (parcels, language) => ({
   type: 'button',
-  label: frOnly('Modifier'),
+  label: say('edit', language),
   icon: 'edit-2',
-  action: { key: CHOOSE_ACTION, fields: [parcelField(parcels)] },
+  action: { key: CHOOSE_ACTION, fields: [parcelField(parcels, language)] },
 });
 
 /** "Edit <name>", second step: the chosen parcel's values, pre-filled. */
@@ -89,15 +89,15 @@ export function editButton(parcel, language) {
     key: 'postal_code',
     type: 'string',
     required: false,
-    label: frOnly('Code postal de livraison'),
-    placeholder: frOnly('ex. 31000'),
+    label: say('postal_code', language),
+    placeholder: say('postal_placeholder', language),
   };
   if (parcel.postalCode) {
     postal.default = parcel.postalCode;
   }
   return {
     type: 'button',
-    label: frOnly(truncate(`Modifier ${parcel.name}`, 24)),
+    label: editLabel(parcel.name, language),
     icon: 'edit-3',
     action: {
       key: EDIT_ACTION,
@@ -110,14 +110,14 @@ export function editButton(parcel, language) {
           type: 'string',
           required: false,
           default: parcel.name,
-          label: frOnly('Nom'),
+          label: say('name', language),
         },
         {
           key: 'remove',
           type: 'boolean',
           required: false,
           default: false,
-          label: frOnly('Arrêter de suivre ce colis'),
+          label: say('stop_tracking', language),
         },
       ],
     },
@@ -127,24 +127,24 @@ export function editButton(parcel, language) {
 // Four statuses, with the colours of their badges. The parcels with a problem
 // are a status line instead, shown only when there are some.
 const TILES = [
-  { status: 'delivered', label: 'Livré', icon: 'check-circle' },
-  { status: 'awaiting_pickup', label: 'À retirer', icon: 'map-pin' },
-  { status: 'out_for_delivery', label: 'En livraison', icon: 'truck' },
-  { status: 'in_transit', label: 'En transit', icon: 'send' },
+  { status: 'delivered', icon: 'check-circle' },
+  { status: 'awaiting_pickup', icon: 'map-pin' },
+  { status: 'out_for_delivery', icon: 'truck' },
+  { status: 'in_transit', icon: 'send' },
 ];
 
 /** "Tracking summary" setting: how many parcels in each status that calls for the user. */
-export const summaryTiles = (parcels) =>
-  TILES.map(({ status, label, icon }) => ({
+export const summaryTiles = (parcels, language) =>
+  TILES.map(({ status, icon }) => ({
     type: 'value',
-    label: frOnly(label),
+    label: pick(STATUS_LABELS, language)[status],
     value: parcels.filter((parcel) => parcel.status === status).length,
     icon,
     color: BADGE_COLORS[status],
   }));
 
 /** The status line of the parcels with a problem, null when there is none. */
-export function problemStatus(parcels) {
+export function problemStatus(parcels, language) {
   const count = parcels.filter((parcel) => parcel.status === 'problem').length;
   if (count === 0) {
     return null;
@@ -153,7 +153,7 @@ export function problemStatus(parcels) {
     type: 'status',
     items: [
       {
-        label: frOnly('Colis à problème'),
+        label: say('problem_line', language),
         value: count,
         icon: 'alert-triangle',
         color: BADGE_COLORS.problem,
@@ -170,7 +170,7 @@ export const showsTiles = (settings) =>
 export function addButton(language) {
   return {
     type: 'button',
-    label: frOnly('Ajouter'),
+    label: say('add', language),
     icon: 'plus',
     action: {
       key: ADD_ACTION,
@@ -179,26 +179,24 @@ export function addButton(language) {
           key: 'number',
           type: 'string',
           required: true,
-          label: frOnly('Numéro de suivi'),
-          placeholder: frOnly('ex. 48213067'),
+          label: say('number_field', language),
+          placeholder: say('number_placeholder', language),
         },
         {
           key: 'postal_code',
           type: 'string',
           required: false,
-          label: frOnly('Code postal de livraison'),
-          description: frOnly(
-            'Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.',
-          ),
-          placeholder: frOnly('ex. 31000'),
+          label: say('postal_code', language),
+          description: say('postal_hint', language),
+          placeholder: say('postal_placeholder', language),
         },
         carrierField(language, null),
         {
           key: 'name',
           type: 'string',
           required: false,
-          label: frOnly('Nom (facultatif)'),
-          placeholder: frOnly('ex. Chaussures de course'),
+          label: say('name_optional', language),
+          placeholder: say('name_placeholder', language),
         },
       ],
     },
@@ -280,8 +278,9 @@ export function cardOf(tracker, parcel, language) {
   }
   if (parcel.carrierUnknown && !parcel.lastEvent) {
     // 17TRACK refused it, the integration tries again only 24 h later.
-    item.badge = { text: 'Non reconnu', color: WIDGET_COLORS.WARNING };
-    item.subtitle = 'Transporteur non reconnu : choisissez-le avec « Modifier »';
+    item.badge = { text: say('unknown_badge', language), color: WIDGET_COLORS.WARNING };
+    // One line, cut with "…" when too long: short enough for a narrow widget.
+    item.subtitle = say('unknown_line', language);
   }
   return item;
 }
@@ -305,7 +304,7 @@ export const WIDGETS = {
       const sourceWarning = warning(tracker, language);
       const button = addButton(language);
       if (parcels.length === 0) {
-        const empty = 'Aucun colis suivi. Ajoutez-en un avec le bouton « Ajouter ».';
+        const empty = say('empty', language);
         return {
           ttl_seconds: TTL_SECONDS,
           components: [
@@ -323,7 +322,7 @@ export const WIDGETS = {
       const editing = tracker.editingParcel();
       const lines = [];
       if (parcels.length > MAX_ITEMS) {
-        lines.push(hiddenSummary(parcels.slice(MAX_ITEMS)));
+        lines.push(hiddenSummary(parcels.slice(MAX_ITEMS), language));
       }
       if (sourceWarning) {
         lines.push(sourceWarning);
@@ -339,17 +338,17 @@ export const WIDGETS = {
       // itself (text line, then problem line, under the list). Deleting is
       // the box of the "Edit <name>" form.
       const components = [
-        ...(tiles ? summaryTiles(parcels) : []),
+        ...(tiles ? summaryTiles(parcels, language) : []),
         {
           type: 'card-list',
           display: 'list',
           items: parcels.slice(0, MAX_ITEMS).map((parcel) => cardOf(tracker, parcel, language)),
         },
         button,
-        chooseButton(listed),
+        chooseButton(listed, language),
         editing ? editButton(editing, language) : null,
         sourceWarning ? textLine : null,
-        problemStatus(parcels),
+        problemStatus(parcels, language),
         sourceWarning ? null : textLine,
       ]
         .filter(Boolean)
@@ -368,9 +367,7 @@ export const WIDGETS = {
       }
       if (!values) {
         // A core older than 5.2 runs the button without its form.
-        return frOnly(
-          "Ce formulaire demande Gladys 5.2 ou plus : utilisez l'action « Suivre un colis ».",
-        );
+        return inAllLanguages((l) => MESSAGES[l].needsGladys52);
       }
       return handlers[actionKey]();
     },

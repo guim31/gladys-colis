@@ -29,7 +29,16 @@ import { cleanText, ERROR_KINDS, SourceError } from './errors.js';
 import { extractNumber, looksLikeDhl, normalizeNumber } from './numbers.js';
 import * as seventeen from './seventeentrack.js';
 import { DISPLAY_ORDER, FINAL_STATUSES, STATUSES, TRIGGERS } from './status.js';
-import { CONNECTION, ERRORS, MESSAGES, PHRASES, pick, SENTENCES, STATUS_LABELS } from './texts.js';
+import {
+  CONNECTION,
+  editLabel,
+  ERRORS,
+  MESSAGES,
+  PHRASES,
+  pick,
+  SENTENCES,
+  STATUS_LABELS,
+} from './texts.js';
 
 const logger = createLogger({ name: 'colis' });
 
@@ -85,10 +94,6 @@ const DHL_CARRIER = /\bDHL\b|Deutsche Post/i;
 export const inAllLanguages = (render) => Object.fromEntries(LANGS.map((l) => [l, render(l)]));
 
 /** A mistake of the user: answered in the action, not thrown as a failure. */
-// Texts of the widget form, French only for now (test build): every language
-// shows the French text.
-export const frOnly = (text) => ({ en: text, fr: text, de: text, es: text });
-
 export class UserError extends Error {
   constructor(messages) {
     super(messages.en);
@@ -1091,22 +1096,40 @@ export class Tracker {
     const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
     const postalCode = normalizePostalCode(rawPostal);
     if (rawPostal && !postalCode) {
-      throw new UserError(frOnly(`Code postal invalide : ${cleanText(rawPostal, 12)}.`));
+      const value = cleanText(rawPostal, 12);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
     }
     if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
-      throw new UserError(
-        frOnly(`${CARRIERS[carrierKey].name} demande le code postal de livraison.`),
-      );
+      const { name } = CARRIERS[carrierKey];
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
     }
     // "Add" only adds: a parcel already tracked is changed with "Edit".
     const existing = this.parcels.get(normalizeNumber(values.number));
     if (existing) {
-      throw new UserError(frOnly(`${existing.name} est déjà suivi : utilisez « Modifier ».`));
+      throw new UserError(
+        inAllLanguages((l) => MESSAGES[l].alreadyTracked({ name: existing.name })),
+      );
     }
     const { parcel } = await this.track(values.number, values.name, { carrierKey, postalCode });
     this.forgetEditing(); // another action sent: "Edit <name>" leaves, like after an edit
-    const status = STATUS_LABELS.fr[parcel.status] ?? STATUS_LABELS.fr.pending;
-    return `${parcel.name} ajouté (${status.toLowerCase()}).`;
+    const hint = this.addHint(parcel);
+    return inAllLanguages((l) => {
+      const status = STATUS_LABELS[l][parcel.status] ?? STATUS_LABELS[l].pending;
+      const added = MESSAGES[l].added({ name: parcel.name, status });
+      return hint ? `${added} ${MESSAGES[l][hint]}` : added;
+    });
+  }
+
+  /** What keeps a parcel just added from being read: no key, or no source for it. */
+  addHint(parcel) {
+    if (!this.keyOf(SOURCES.DHL) && !this.keyOf(SOURCES.SEVENTEEN)) {
+      return 'noKey';
+    }
+    const noSource =
+      !this.keyOf(SOURCES.SEVENTEEN) &&
+      parcel.status === 'not_found' &&
+      !looksLikeDhl(parcel.number);
+    return noSource ? 'noSource' : null;
   }
 
   /**
@@ -1128,7 +1151,7 @@ export class Tracker {
   async chooseForEdit(values = {}) {
     const parcel = this.parcels.get(values.parcel);
     if (!parcel) {
-      throw new UserError(frOnly("Ce colis n'est plus suivi."));
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
     }
     this.editing = { number: parcel.number, at: this.now() };
     clearTimeout(this.editingTimer);
@@ -1136,14 +1159,14 @@ export class Tracker {
       this.editingTimer = setTimeout(() => this.refreshWidget(), EDITING_MS + 1000);
       this.editingTimer.unref?.();
     }
-    return frOnly(`Touchez « Modifier ${parcel.name} » pour le modifier.`);
+    return inAllLanguages((l) => MESSAGES[l].tapEdit({ value: editLabel(parcel.name, l) }));
   }
 
   /** The pre-filled form of the chosen parcel: postal code, carrier, name. */
   async editFromWidget(params = {}, values = {}) {
     const parcel = this.parcels.get(params.parcel);
     if (!parcel) {
-      throw new UserError(frOnly("Ce colis n'est plus suivi."));
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
     }
     if (values.remove === true) {
       return this.removeFromWidget({ parcel: parcel.number });
@@ -1152,12 +1175,12 @@ export class Tracker {
     const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
     const postalCode = normalizePostalCode(rawPostal);
     if (rawPostal && !postalCode) {
-      throw new UserError(frOnly(`Code postal invalide : ${cleanText(rawPostal, 12)}.`));
+      const value = cleanText(rawPostal, 12);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
     }
     if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
-      throw new UserError(
-        frOnly(`${CARRIERS[carrierKey].name} demande le code postal de livraison.`),
-      );
+      const { name } = CARRIERS[carrierKey];
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
     }
     const name = cleanName(values.name) || parcel.name;
     const renamed = name !== parcel.name;
@@ -1168,13 +1191,13 @@ export class Tracker {
     const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
     this.forgetEditing();
     if (!renamed && !reread) {
-      return frOnly(`Rien à modifier pour ${parcel.name}.`);
+      return inAllLanguages((l) => MESSAGES[l].nothingToEdit({ name: parcel.name }));
     }
     if (reread) {
       await this.runCycleNow({ only: new Set([parcel.number]) });
     }
     await this.afterChange();
-    return `${parcel.name} modifié.`;
+    return inAllLanguages((l) => MESSAGES[l].edited({ name: parcel.name }));
   }
 
   /** The "Stop tracking this parcel" box of "Edit <name>". */
@@ -1240,7 +1263,7 @@ export class Tracker {
         return inAllLanguages((l) => MESSAGES[l].renamed({ name: parcel.name }));
       }
       return inAllLanguages((l) =>
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
+        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
       );
     }
     const hasKey = this.keyOf(SOURCES.DHL) || this.keyOf(SOURCES.SEVENTEEN);
@@ -1251,7 +1274,7 @@ export class Tracker {
       !looksLikeDhl(parcel.number);
     return inAllLanguages((l) => {
       const parts = [
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
+        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
       ];
       if (!hasKey) {
         parts.push(MESSAGES[l].noKey);
