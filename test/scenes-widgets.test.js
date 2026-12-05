@@ -93,14 +93,19 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
   assert.deepEqual(
     fr.components.slice(0, 4).map((c) => [c.type, c.label.fr, c.value, c.color]),
     [
+      ['value', 'Livré', 1, 'success'],
       ['value', 'À retirer', 0, 'warning'],
       ['value', 'En livraison', 1, 'info'],
       ['value', 'En transit', 1, 'primary'],
-      ['value', 'Problème', 0, 'danger'],
     ],
   );
+  assert.equal(
+    fr.components.find((c) => c.type === 'status'),
+    undefined,
+    'no problem line without a problem',
+  );
   const shoes = listOf(fr).items[0];
-  assert.equal(shoes.badge.color, fr.components[1].color);
+  assert.equal(shoes.badge.color, fr.components[2].color);
   assert.equal(shoes.badge.text, 'En livraison');
   assert.match(shoes.subtitle, /^The shipment has been loaded onto the delivery vehicle/);
   assert.match(
@@ -108,6 +113,57 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
     /^DHL Paket · N° 00340434000000000012\nPrévu le mercredi 14 octobre/,
   );
   assert.match(shoes.description, /Historique\n14\/10\/2026 08:02 — The shipment/);
+});
+
+test('the parcels with a problem: a status line, within the budget of the core', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const content = async (settings) => {
+    const value = (await w.fake.widgetGet('parcels', { language: 'fr', settings })).data.content;
+    assert.doesNotThrow(() => validateWidgetContent(value));
+    assert.ok(value.components.length <= 8);
+    return value;
+  };
+  const statusOf = (value) => value.components.find((c) => c.type === 'status');
+  await track(w, NUMBERS.inTransit, 'Lampe');
+  await track(w, NUMBERS.problem, 'Livre');
+  let widget = await content();
+  assert.deepEqual(
+    statusOf(widget).items.map((item) => [item.label.fr, item.value, item.icon, item.color]),
+    [['Colis à problème', 1, 'alert-triangle', 'danger']],
+  );
+  // "Edit <name>" takes the last place left by the tiles, then gives it back.
+  await w.fake.widgetAction('parcels', CHOOSE_ACTION, {}, { values: { parcel: NUMBERS.problem } });
+  widget = await content();
+  assert.equal(widget.components.at(-1).action.key, EDIT_ACTION);
+  assert.equal(statusOf(widget), undefined);
+  widget = await content({ summary_tiles: false });
+  assert.equal(statusOf(widget).items[0].value, 1);
+  assert.equal(widget.components.filter((c) => c.type === 'button').length, 3);
+});
+
+test('a carrier 17TRACK cannot tell: said on the card, chosen with Edit', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const number = 'RR482715396FR';
+  const card = async () =>
+    listOf((await w.fake.widgetGet('parcels', { language: 'fr' })).data.content).items[0];
+  w.api.seventeen.undetected.add(number);
+  await w.fake.widgetAction('parcels', ADD_ACTION, {}, { values: { number, name: 'Boutique' } });
+  const refused = await card();
+  assert.deepEqual(
+    [refused.badge.text, refused.subtitle],
+    ['Non reconnu', 'Transporteur non reconnu : choisissez-le avec « Modifier »'],
+  );
+  w.api.seventeen.undetected.delete(number);
+  await w.fake.widgetAction('parcels', CHOOSE_ACTION, {}, { values: { parcel: number } });
+  await w.fake.widgetAction(
+    'parcels',
+    EDIT_ACTION,
+    { parcel: number },
+    { values: { postal_code: '', carrier: 'geodis', name: 'Boutique' } },
+  );
+  const register = w.api.requests.filter((r) => r.endpoint === 'register').at(-1);
+  assert.equal(register.body[0].carrier, 100356); // registered again at once
+  assert.notEqual((await card()).badge.text, 'Non reconnu');
 });
 
 test('the widget: empty list, too many parcels, a source problem', async (t) => {

@@ -6,8 +6,9 @@
 // delivery, to pick up, problem), then the others: name, last event (the
 // carrier's own text) and its date, a status badge; a tap opens the details
 // (carrier, number, expected date, the unified history) with a link to the
-// tracking page. Budget: one card list of 8 parcels at most, and two captions
-// at most (the parcels not shown, what keeps a source from reading).
+// tracking page. Above it, four summary tiles (a widget setting); under it, a
+// status line when parcels have a problem and one text line (the parcels not
+// shown, what keeps a source from reading). Budget of the core: 8 components.
 // -----------------------------------------------------------------------------
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
@@ -123,12 +124,13 @@ export function editButton(parcel, language) {
   };
 }
 
-// The four statuses that call for the user, with the colours of their badges.
+// Four statuses, with the colours of their badges. The parcels with a problem
+// are a status line instead, shown only when there are some.
 const TILES = [
+  { status: 'delivered', label: 'Livré', icon: 'check-circle' },
   { status: 'awaiting_pickup', label: 'À retirer', icon: 'map-pin' },
   { status: 'out_for_delivery', label: 'En livraison', icon: 'truck' },
   { status: 'in_transit', label: 'En transit', icon: 'send' },
-  { status: 'problem', label: 'Problème', icon: 'alert-triangle' },
 ];
 
 /** "Tracking summary" setting: how many parcels in each status that calls for the user. */
@@ -140,6 +142,25 @@ export const summaryTiles = (parcels) =>
     icon,
     color: BADGE_COLORS[status],
   }));
+
+/** The status line of the parcels with a problem, null when there is none. */
+export function problemStatus(parcels) {
+  const count = parcels.filter((parcel) => parcel.status === 'problem').length;
+  if (count === 0) {
+    return null;
+  }
+  return {
+    type: 'status',
+    items: [
+      {
+        label: frOnly('Colis à problème'),
+        value: count,
+        icon: 'alert-triangle',
+        color: BADGE_COLORS.problem,
+      },
+    ],
+  };
+}
 
 /** The widget setting, on unless switched off (absent in older dashboards). */
 export const showsTiles = (settings) =>
@@ -185,6 +206,8 @@ export function addButton(language) {
 }
 
 export const MAX_ITEMS = 8;
+// Components per widget, the budget of the core.
+export const MAX_COMPONENTS = 8;
 export const TTL_SECONDS = 300;
 const MAX_SUBTITLE = 60;
 const MAX_HISTORY = 8;
@@ -255,6 +278,11 @@ export function cardOf(tracker, parcel, language) {
   if (parcel.lastEvent?.date) {
     item.date = parcel.lastEvent.date;
   }
+  if (parcel.carrierUnknown && !parcel.lastEvent) {
+    // 17TRACK refused it, the integration tries again only 24 h later.
+    item.badge = { text: 'Non reconnu', color: WIDGET_COLORS.WARNING };
+    item.subtitle = 'Transporteur non reconnu : choisissez-le avec « Modifier »';
+  }
   return item;
 }
 
@@ -292,9 +320,17 @@ export const WIDGETS = {
       const tiles = showsTiles(settings);
       const listed = parcels.slice(0, 10);
       const editing = tracker.editingParcel();
-      // Budget of the core: 8 components. The line under the list comes last
-      // so that it is the one dropped while "Edit <name>" is shown with the
-      // tiles. Deleting is the box of the "Edit <name>" form.
+      const lines = [];
+      if (parcels.length > MAX_ITEMS) {
+        lines.push(hiddenSummary(parcels.slice(MAX_ITEMS)));
+      }
+      if (problem) {
+        lines.push(problem);
+      }
+      // Budget of the core: 8 components. With the tiles one place is left,
+      // taken in this order: "Edit <name>", the problem line, the line under
+      // the list. The core places them itself (body line, then status line,
+      // under the list). Deleting is the box of the "Edit <name>" form.
       const components = [
         ...(tiles ? summaryTiles(parcels) : []),
         {
@@ -304,18 +340,14 @@ export const WIDGETS = {
         },
         button,
         chooseButton(listed),
-        ...(editing ? [editButton(editing, language)] : []),
-      ];
-      const lines = [];
-      if (parcels.length > MAX_ITEMS) {
-        lines.push(hiddenSummary(parcels.slice(MAX_ITEMS)));
-      }
-      if (problem) {
-        lines.push(problem);
-      }
-      if (lines.length > 0) {
-        components.push({ type: 'text', variant: 'body', text: truncate(lines.join(' '), 300) });
-      }
+        editing ? editButton(editing, language) : null,
+        problemStatus(parcels),
+        lines.length > 0
+          ? { type: 'text', variant: 'body', text: truncate(lines.join(' '), 300) }
+          : null,
+      ]
+        .filter(Boolean)
+        .slice(0, MAX_COMPONENTS);
       return { ttl_seconds: TTL_SECONDS, components };
     },
 

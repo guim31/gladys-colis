@@ -127,6 +127,9 @@ export function restore(saved, number, now = Date.now()) {
     registered: saved.registered === true,
     registeredAt: finite(saved.registeredAt),
     registerFailedAt: finite(saved.registerFailedAt),
+    // 17TRACK refused it because it could not tell the carrier: the user
+    // picks it with "Edit" (the widget says so).
+    carrierUnknown: saved.carrierUnknown === true,
     dhlTried: saved.dhlTried === true,
     checkedAt: finite(saved.checkedAt),
     deliveredAt: finite(saved.deliveredAt),
@@ -536,6 +539,7 @@ export class Tracker {
               registered: true,
               registeredAt: this.now(),
               registerFailedAt: null,
+              carrierUnknown: false,
               source: SOURCES.SEVENTEEN,
             });
             if (accepted.has(parcel.number)) {
@@ -550,6 +554,7 @@ export class Tracker {
           } else if (code !== undefined) {
             // Carrier not detected, or a number 17TRACK refuses: try again later.
             parcel.registerFailedAt = this.now();
+            parcel.carrierUnknown = code === seventeen.CODES.CARRIER_NOT_DETECTED;
             parcel.checkedAt = this.now();
             outcome.changed = this.setStatus(parcel, 'not_found') || outcome.changed;
             logger.debug(`${parcel.name}: 17TRACK registration refused (code ${code})`);
@@ -1033,6 +1038,7 @@ export class Tracker {
       postalCode,
       registered: false,
       registerFailedAt: null,
+      carrierUnknown: false,
       source: null,
       dhlTried: false,
       status: 'pending',

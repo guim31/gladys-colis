@@ -21,8 +21,11 @@ the notes of the version's GitHub Release.
   (`changecarrier`), a new postal code registers the parcel again. Its "Stop tracking this parcel" box
   deletes it; the parcel chosen is forgotten
   after another action is sent, or after 3 minutes when the form is closed without being sent.
-- "Tracking summary" widget setting (on by default): four tiles counting the parcels to pick up, out for delivery, in
-  transit or with a problem, coloured like the list's badges.
+- "Tracking summary" widget setting (on by default): four tiles counting the parcels delivered, to pick up, out for
+  delivery or in transit, coloured like the list's badges.
+- A status line under the widget's list counts the parcels with a problem; it shows only when there are some.
+- A parcel whose carrier 17TRACK cannot recognize says so on its card ("Not recognized"), with a pointer to "Edit"
+  to choose the carrier, instead of "Not found yet" for a day.
 - The widget shows the carrier next to each parcel.
 
 ### Changed
