@@ -74,14 +74,41 @@ const reply = (status, body, headers = {}) => ({
 });
 
 /** A 17TRACK gettrackinfo entry for `number`, from a fixture name. */
-function trackEntry(name, number) {
-  const entry = fixture('17track', name).data.accepted[0];
+/**
+ * A 17TRACK answer for a number: a fixture name, or a fixture changed by
+ * `{ fixture, status, time, text, estimate, carrier }` (status as 17TRACK
+ * writes it, time of the last event, its text, estimated delivery or null,
+ * 17TRACK carrier code).
+ */
+function trackEntry(answer, number) {
+  if (typeof answer === 'string') {
+    return { ...fixture('17track', answer).data.accepted[0], number };
+  }
+  const entry = fixture('17track', answer.fixture ?? 'in-transit').data.accepted[0];
+  const info = entry.track_info;
+  if (answer.status) {
+    info.latest_status.status = answer.status;
+  }
+  if (answer.time) {
+    Object.assign(info.latest_event, { time_utc: answer.time, time_iso: answer.time });
+  }
+  if (answer.text) {
+    info.latest_event.description = answer.text;
+  }
+  if (answer.estimate !== undefined) {
+    info.time_metrics.estimated_delivery_date =
+      answer.estimate === null ? {} : { source: 'Official', from: answer.estimate, to: null };
+  }
+  if (answer.carrier !== undefined) {
+    entry.carrier = answer.carrier;
+  }
   return { ...entry, number };
 }
 
 /**
  * Simulated APIs.
- * - `seventeen.answers[number]`: fixture name of 17TRACK (default: not found);
+ * - `seventeen.answers[number]`: fixture name of 17TRACK, or see `trackEntry`
+ *   (default: not found);
  *   `seventeen.undetected`: numbers whose carrier 17TRACK cannot detect;
  *   `seventeen.quotaLeft`: registrations left; `seventeen.failAll`: a reply.
  * - `dhl.answers[number]`: fixture name of DHL (default: 404);
@@ -118,7 +145,13 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
       const endpoint = parsed.pathname.split('/').pop();
       const body = JSON.parse(options.body ?? 'null');
       const numbers = Array.isArray(body) ? body.map((entry) => entry.number) : [];
-      api.requests.push({ host: 'api.17track.net', endpoint, numbers, headers: options.headers });
+      api.requests.push({
+        host: 'api.17track.net',
+        endpoint,
+        numbers,
+        body,
+        headers: options.headers,
+      });
       const s = api.seventeen;
       if (s.failAll) {
         return reply(s.failAll.status, s.failAll.body, s.failAll.headers);
@@ -150,6 +183,16 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
             reject(number, -18019902);
           } else {
             accepted.push(trackEntry(s.answers[number] ?? 'not-found', number));
+          }
+        }
+      } else if (endpoint === 'changecarrier') {
+        for (const number of numbers) {
+          if (!s.registered.has(number)) {
+            reject(number, -18019805);
+          } else if (s.refuseCarrierChange) {
+            reject(number, -18019807);
+          } else {
+            accepted.push({ number });
           }
         }
       } else if (endpoint === 'deletetrack') {
@@ -260,17 +303,20 @@ export async function createWorld({
   return { gladys, fake: gladys.fake, app, tracker: app.tracker, api, clock, store, dataDir };
 }
 
-/** Run the "Track a parcel" action; resolves with the ack. */
+/** Track a parcel as a scene does ("Track a parcel" scene action); resolves with the ack. */
 export const track = (world, number, name) =>
-  world.fake.action('track_parcel', name === undefined ? { number } : { number, name });
+  world.fake.sceneAction('track_parcel', name === undefined ? { number } : { number, name });
 
-/** The discovered device of a parcel. */
-export const discovered = (world, number) =>
-  world.fake.discoveredDevices.find((device) => device.external_id.endsWith(`:${number}`));
+/** Add a parcel with the widget's "Add" form; resolves with the ack. */
+export const add = (world, number) =>
+  world.fake.widgetAction('parcels', 'add_parcel', {}, { values: { number } });
 
-/** Create a parcel's device in Gladys, as the user would from the Discover tab. */
-export async function createDevice(world, number) {
-  const device = discovered(world, number);
+/** The answer of an action, whatever its shape, as one string. */
+export const answerOf = (ack) => JSON.stringify(ack.data);
+
+/** Create the "Parcel tracking" device in Gladys, as the user would from the Discover tab. */
+export async function createDevice(world) {
+  const [device] = world.fake.discoveredDevices;
   await world.fake.deviceCreated(device);
   return device;
 }

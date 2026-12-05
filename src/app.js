@@ -85,9 +85,9 @@ export function registerHandlers(gladys, options = {}) {
 
   gladys.onConfigUpdated(whenReady((raw) => tracker.reconfigure(normalizeConfig(raw))));
 
+  // Parcels are added, changed and removed from the widget (and from scenes):
+  // the configuration page keeps "Read the parcels now" only.
   const actions = {
-    track_parcel: (fields) => tracker.trackAction(fields),
-    untrack_parcel: (fields) => tracker.untrackAction(fields),
     refresh: () => tracker.refreshNow(),
   };
   for (const [key, handler] of Object.entries(actions)) {
@@ -106,6 +106,14 @@ export function registerHandlers(gladys, options = {}) {
       key,
       whenReady((request) => widget.get(tracker, request)),
     );
+    if (widget.action) {
+      gladys.onWidgetAction(
+        key,
+        whenReady(
+          answered((actionKey, params, extra) => widget.action(tracker, actionKey, params, extra)),
+        ),
+      );
+    }
   }
 
   return {

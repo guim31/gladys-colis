@@ -15,24 +15,42 @@
 // interval stretches when many DHL parcels share that allowance. 17TRACK: the
 // readings are free and batched (40 numbers per request); only the
 // registration of a new number spends quota, once per parcel.
-// The devices are published with should_poll: false (the 5.2 core never polls
+// The device is published with should_poll: false (the 5.2 core never polls
 // a device created without should_poll, GladysAssistant/Gladys#3198): this
 // timer is the only scheduler, onPoll only runs a cycle.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
-import { buildDevice, deviceIds, EMPTY, MAX_PARCELS } from './device.js';
+import {
+  CARRIERS,
+  carrierKeyOfCode,
+  isCarrier,
+  normalizePostalCode,
+  OTHER_CARRIER,
+} from './carriers.js';
+import { buildDevice, deviceIds, MAX_PARCELS } from './device.js';
 import * as dhl from './dhl.js';
 import { cleanText, ERROR_KINDS, SourceError } from './errors.js';
 import { extractNumber, looksLikeDhl, normalizeNumber } from './numbers.js';
 import * as seventeen from './seventeentrack.js';
-import { DISPLAY_ORDER, FINAL_STATUSES, STATUSES, TRIGGERS } from './status.js';
-import { CONNECTION, ERRORS, MESSAGES, PHRASES, pick, SENTENCES, STATUS_LABELS } from './texts.js';
+import { DISPLAY_ORDER, FINAL_STATUSES, OTHER_TRIGGERS, STATUSES, TRIGGERS } from './status.js';
+import {
+  CONNECTION,
+  editLabel,
+  ERRORS,
+  MESSAGES,
+  PHRASES,
+  pick,
+  SENTENCES,
+  SOURCE_PROBLEMS,
+  STATUS_LABELS,
+} from './texts.js';
 
 const logger = createLogger({ name: 'colis' });
 
 export const WIDGET_KEY = 'parcels';
+const EDITING_MS = 3 * 60_000;
 export const TICK_MS = 60_000;
 export const HEARTBEAT_MS = 12 * 3_600_000;
 export const QUOTA_PAUSE_MS = 3_600_000;
@@ -58,6 +76,21 @@ export const DHL_CHECK_NUMBER = '0000000000';
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
+
+// Scene reminders: a parcel waiting at a pickup point for 3, 5 then 7 days; a
+// parcel announced or in transit without a new event for 5 days; a delivery
+// expected today, said from 7 am (local time, the TZ of Gladys); 17TRACK
+// registrations running low below 10.
+export const PICKUP_REMINDER_DAYS = [3, 5, 7];
+export const STALLED_DAYS = 5;
+const STALL_STATUSES = new Set(['info_received', 'in_transit']);
+// "Due today" for a parcel still on its way; out for delivery or at a pickup
+// point, its own trigger has said more.
+const ON_THE_WAY = STALL_STATUSES;
+export const DUE_TODAY_HOUR = 7;
+export const QUOTA_LOW = 10;
+// Not moving yet: leaving one of these for "in transit" is the departure.
+const NOT_MOVING = new Set(['pending', 'not_found', 'info_received']);
 
 // Minutes between two readings of a parcel, by status (null: never again).
 export const READ_INTERVALS = {
@@ -95,6 +128,12 @@ const cleanName = (value) => cleanText(value, MAX_NAME);
 const isDate = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const finite = (value) => (Number.isFinite(value) ? value : null);
 const utcDay = (time) => new Date(time).toISOString().slice(0, 10);
+const pad = (value) => String(value).padStart(2, '0');
+/** The day of a time in the time zone of Gladys (TZ), YYYY-MM-DD. */
+const localDay = (time) => {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 const restoreEvent = (event) =>
   event && typeof event.text === 'string' && event.text
@@ -110,28 +149,54 @@ export function restore(saved, number, now = Date.now()) {
   const events = (Array.isArray(saved.events) ? saved.events : [])
     .map(restoreEvent)
     .filter(Boolean);
+  const status = STATUSES.includes(saved.status) ? saved.status : 'pending';
+  const lastEvent = restoreEvent(saved.lastEvent) ?? events[0] ?? null;
+  const eventTime = Date.parse(lastEvent?.date ?? '');
   return {
     number,
     name: cleanName(saved.name) || number,
     addedAt: finite(saved.addedAt) ?? now,
-    status: STATUSES.includes(saved.status) ? saved.status : 'pending',
+    status,
     source: Object.values(SOURCES).includes(saved.source) ? saved.source : null,
     carrier: cleanText(saved.carrier, 60) || null,
     detail: cleanText(saved.detail, 60),
     registered: saved.registered === true,
     registeredAt: finite(saved.registeredAt),
     registerFailedAt: finite(saved.registerFailedAt),
+    // 17TRACK refused it because it could not tell the carrier: the user
+    // picks it with "Edit" (the widget says so).
+    carrierUnknown: saved.carrierUnknown === true,
     dhlTried: saved.dhlTried === true,
     checkedAt: finite(saved.checkedAt),
     deliveredAt: finite(saved.deliveredAt),
     events: events.slice(0, MAX_EVENTS),
-    lastEvent: restoreEvent(saved.lastEvent) ?? events[0] ?? null,
+    lastEvent,
     estimatedDate: isDate(saved.estimatedDate) ? saved.estimatedDate : null,
     url: typeof saved.url === 'string' && saved.url.startsWith('https://') ? saved.url : null,
+    // What the user told when adding it: the carrier (CARRIERS key) and the
+    // destination postal code, sent to 17TRACK at registration.
+    carrierKey: isCarrier(saved.carrierKey) ? saved.carrierKey : null,
+    postalCode: normalizePostalCode(saved.postalCode),
+    // 17TRACK's carrier code, for the triggers' carrier filter.
+    carrierCode: Number.isInteger(saved.carrierCode) ? saved.carrierCode : null,
+    // Reminders already given, so that a restart gives none again: the days
+    // at a pickup point (since when, last reminder), the event of a stalled
+    // parcel, the day a delivery was said expected.
+    pickupSince:
+      finite(saved.pickupSince) ??
+      (status === 'awaiting_pickup' && Number.isFinite(eventTime) ? eventTime : null),
+    pickupReminded: finite(saved.pickupReminded) ?? 0,
+    stalledEvent: isDate(saved.stalledEvent) ? saved.stalledEvent : null,
+    dueDay: typeof saved.dueDay === 'string' ? saved.dueDay : null,
   };
 }
 
-const newSourceState = () => ({ keyRejected: false, pauseUntil: 0, problem: null });
+const newSourceState = () => ({
+  keyRejected: false,
+  pauseUntil: 0,
+  problem: null,
+  quotaLow: false,
+});
 
 export class Tracker {
   /**
@@ -155,6 +220,7 @@ export class Tracker {
     this.config = normalizeConfig();
     this.parcels = new Map();
     this.archive = [];
+    this.editing = null;
     this.dhlUsage = { day: '', count: 0 };
     this.lastCall = { dhl: 0, '17track': 0 };
     this.sources = { dhl: newSourceState(), '17track': newSourceState() };
@@ -233,6 +299,7 @@ export class Tracker {
 
   async stop() {
     clearInterval(this.timer);
+    clearTimeout(this.editingTimer);
     this.timer = null;
     await this.cycle?.catch(() => {});
     await this.store.flush();
@@ -285,8 +352,12 @@ export class Tracker {
     const state = this.sources[source];
     const now = this.now();
     if (err.kind === ERROR_KINDS.INVALID_KEY) {
+      const known = state.problem === 'invalid_key';
       state.keyRejected = true;
       state.problem = 'invalid_key';
+      if (!known) {
+        await this.fireSourceProblem(source, 'invalid_key');
+      }
       this.refreshWidget();
       logger.warn(`${err.message}: no ${SOURCE_NAMES[source]} reading until the key changes`);
       await this.updateConnection();
@@ -301,17 +372,21 @@ export class Tracker {
     }
     state.problem = kind;
     this.refreshWidget();
+    if (quota) {
+      await this.fireSourceProblem(source, 'quota');
+    }
     const minutes = Math.round((state.pauseUntil - now) / MIN);
     logger.warn(`${err.message}: readings paused for ${minutes} min`);
   }
 
   /** The DHL allowance of the day is spent: logged once a day. */
-  dhlBudgetReached() {
+  async dhlBudgetReached() {
     const state = this.sources.dhl;
     if (state.problem !== 'budget') {
       state.problem = 'budget';
       this.refreshWidget();
       logger.warn(`DHL: ${DHL_DAILY_BUDGET} requests used today, DHL readings resume tomorrow`);
+      await this.fireSourceProblem(SOURCES.DHL, 'budget');
     }
   }
 
@@ -382,6 +457,7 @@ export class Tracker {
         await this.readParcels(due, outcome);
       }
       changed = changed || outcome.changed;
+      await this.remind(this.now());
       logger.debug(`Reading cycle: ${outcome.read} parcel(s) read, ${this.parcels.size} tracked`);
       this.save();
       if (changed) {
@@ -411,14 +487,18 @@ export class Tracker {
         continue; // removed meanwhile
       }
       // Without 17TRACK, DHL is the only source: it gets every number.
+      // A carrier chosen by the user other than DHL goes to 17TRACK.
+      const otherCarrier =
+        parcel.carrierKey !== null && !['dhl_express', 'dhl_paket'].includes(parcel.carrierKey);
       const wantsDhl =
         parcel.source === SOURCES.DHL ||
         (parcel.source === null &&
+          !otherCarrier &&
           !parcel.dhlTried &&
           (looksLikeDhl(parcel.number) || !this.keyOf(SOURCES.SEVENTEEN)));
       if (wantsDhl && this.usable(SOURCES.DHL)) {
         if (!this.dhlBudgetLeft()) {
-          this.dhlBudgetReached();
+          await this.dhlBudgetReached();
         } else if ((await this.readDhl(parcel, outcome)) !== false) {
           continue; // read by DHL, or DHL failed: the parcel waits
         }
@@ -499,11 +579,16 @@ export class Tracker {
           !parcel.registered &&
           (parcel.registerFailedAt === null || now - parcel.registerFailedAt >= REGISTER_RETRY_MS),
       );
+      let newlyRegistered = 0;
       for (let i = 0; i < toRegister.length; i += seventeen.MAX_BATCH) {
         const batch = toRegister.slice(i, i + seventeen.MAX_BATCH);
         await this.pace(SOURCES.SEVENTEEN);
         const { accepted, rejected } = await seventeen.register(
-          batch.map((parcel) => parcel.number),
+          batch.map((parcel) => ({
+            number: parcel.number,
+            carrier: CARRIERS[parcel.carrierKey]?.code,
+            param: parcel.postalCode,
+          })),
           options,
         );
         if (apiKey !== this.config.seventeenTrackKey) {
@@ -516,10 +601,14 @@ export class Tracker {
               registered: true,
               registeredAt: this.now(),
               registerFailedAt: null,
+              carrierUnknown: false,
               source: SOURCES.SEVENTEEN,
             });
             if (accepted.has(parcel.number)) {
+              newlyRegistered += 1;
               logger.debug(`${parcel.name}: registered on 17TRACK`);
+            } else if (parcel.carrierKey) {
+              await this.forceCarrier(parcel);
             }
           } else if (seventeen.QUOTA_CODES.has(code)) {
             throw new SourceError(seventeen.SOURCE, ERROR_KINDS.QUOTA, {
@@ -528,11 +617,15 @@ export class Tracker {
           } else if (code !== undefined) {
             // Carrier not detected, or a number 17TRACK refuses: try again later.
             parcel.registerFailedAt = this.now();
+            parcel.carrierUnknown = code === seventeen.CODES.CARRIER_NOT_DETECTED;
             parcel.checkedAt = this.now();
             outcome.changed = this.setStatus(parcel, 'not_found') || outcome.changed;
             logger.debug(`${parcel.name}: 17TRACK registration refused (code ${code})`);
           }
         }
+      }
+      if (newlyRegistered > 0) {
+        await this.checkQuotaLow();
       }
       const registered = parcels.filter(
         (parcel) => parcel.registered && this.parcels.get(parcel.number) === parcel,
@@ -626,15 +719,19 @@ export class Tracker {
       lastEvent,
       estimatedDate: shipment.estimatedDate ?? (status === before ? parcel.estimatedDate : null),
       url: shipment.url ?? parcel.url,
+      carrierCode: shipment.carrierCode ?? parcel.carrierCode,
     });
+    if (status !== before) {
+      // The days at a pickup point count from the carrier's event, when dated.
+      const since = Date.parse(lastEvent?.date ?? '');
+      parcel.pickupSince =
+        status === 'awaiting_pickup' ? (Number.isFinite(since) ? Math.min(since, now) : now) : null;
+      parcel.pickupReminded = 0;
+    }
     if (FINAL_STATUSES.has(status) && parcel.deliveredAt === null) {
       // The days kept count from the delivery itself, when the carrier dates it.
       const delivered = Date.parse(lastEvent?.date ?? '');
       parcel.deliveredAt = Number.isFinite(delivered) ? Math.min(delivered, now) : now;
-    }
-    if (carrierChanged) {
-      // The carrier is the model of the device in the Discover tab.
-      await this.publishDevices();
     }
     if (changed) {
       logger.debug(`${parcel.name}: ${before} -> ${status} (${shipment.source})`);
@@ -651,13 +748,92 @@ export class Tracker {
     ) {
       await this.fire(trigger, parcel);
     }
+    if (status === 'in_transit' && NOT_MOVING.has(before) && this.leftAfterAdding(parcel, before)) {
+      await this.fire({ key: OTHER_TRIGGERS.shipped }, parcel);
+    }
     return changed;
   }
 
-  async fire(trigger, parcel) {
+  /**
+   * The departure is news when the parcel was seen announced, or when the
+   * carrier dates it after the parcel was added: a number given at shipping
+   * (Amazon) is already on its way, like a parcel added delivered.
+   */
+  leftAfterAdding(parcel, before) {
+    const moved = Date.parse(parcel.lastEvent?.date ?? '');
+    return before === 'info_received' || (Number.isFinite(moved) && moved > parcel.addedAt);
+  }
+
+  /** The reminders of the cycle: days at a pickup point, a stall, a delivery due today. */
+  async remind(now) {
+    const today = localDay(now);
+    const morning = new Date(now).getHours() >= DUE_TODAY_HOUR;
+    for (const parcel of [...this.parcels.values()]) {
+      if (parcel.status === 'awaiting_pickup' && parcel.pickupSince !== null) {
+        const days = Math.floor((now - parcel.pickupSince) / DAY);
+        const reached = PICKUP_REMINDER_DAYS.filter((step) => step <= days).at(-1);
+        if (reached !== undefined && reached > parcel.pickupReminded) {
+          parcel.pickupReminded = reached;
+          await this.fire({ key: OTHER_TRIGGERS.waitingPickup }, parcel, { days: reached });
+        }
+      }
+      const eventDate = parcel.lastEvent?.date;
+      if (STALL_STATUSES.has(parcel.status) && eventDate && parcel.stalledEvent !== eventDate) {
+        const age = now - Date.parse(eventDate);
+        if (age >= STALLED_DAYS * DAY) {
+          parcel.stalledEvent = eventDate;
+          await this.fire({ key: OTHER_TRIGGERS.stalled }, parcel, { days: Math.floor(age / DAY) });
+        }
+      }
+      if (
+        morning &&
+        ON_THE_WAY.has(parcel.status) &&
+        parcel.estimatedDate &&
+        parcel.dueDay !== today &&
+        localDay(Date.parse(parcel.estimatedDate)) === today
+      ) {
+        parcel.dueDay = today;
+        await this.fire({ key: OTHER_TRIGGERS.dueToday }, parcel);
+      }
+    }
+  }
+
+  /** 17TRACK registrations running low: said once, until they go up again. */
+  async checkQuotaLow() {
+    const quota = await this.seventeenQuota();
+    if (!quota) {
+      return;
+    }
+    const state = this.sources[SOURCES.SEVENTEEN];
+    if (quota.remaining >= QUOTA_LOW) {
+      state.quotaLow = false;
+    } else if (!state.quotaLow) {
+      state.quotaLow = true;
+      await this.fireSourceProblem(SOURCES.SEVENTEEN, 'quota_low', quota);
+    }
+  }
+
+  /** The carrier filter of the triggers: the user's choice, else 17TRACK's or DHL's. */
+  carrierFilterOf(parcel) {
+    if (parcel.carrierKey) {
+      return parcel.carrierKey;
+    }
+    const known = carrierKeyOfCode(parcel.carrierCode);
+    if (known) {
+      return known;
+    }
+    if (parcel.source === SOURCES.DHL && /DHL Express/i.test(parcel.carrier ?? '')) {
+      return 'dhl_express';
+    }
+    if (parcel.source === SOURCES.DHL && /DHL Paket/i.test(parcel.carrier ?? '')) {
+      return 'dhl_paket';
+    }
+    return OTHER_CARRIER;
+  }
+
+  async fire(trigger, parcel, extra = {}) {
     const language = this.config.language;
     const data = {
-      parcel: deviceIds(this.gladys, parcel.number).device,
       name: parcel.name,
       number: parcel.number,
       carrier: parcel.carrier ?? '',
@@ -665,19 +841,55 @@ export class Tracker {
       event: parcel.lastEvent?.text ?? '',
       location: parcel.lastEvent?.location ?? '',
       url: this.urlOf(parcel),
+      carrier_key: this.carrierFilterOf(parcel),
+      ...extra,
     };
     if (trigger.reason) {
+      // The code for the filter and the conditions, the words for a message.
       data.reason = trigger.reason;
+      data.reason_text = pick(STATUS_LABELS, language)[trigger.reason];
     }
+    await this.publishSceneEvent(trigger.key, data, parcel.name);
+  }
+
+  /** A source in trouble: a refused key, a quota reached or low, DHL's day used. */
+  async fireSourceProblem(source, problem, quota = null) {
+    const language = this.config.language;
+    const name = SOURCE_NAMES[source];
+    await this.publishSceneEvent(
+      OTHER_TRIGGERS.sourceProblem,
+      {
+        source,
+        problem,
+        source_name: name,
+        problem_text: pick(SOURCE_PROBLEMS, language)[problem],
+        message:
+          problem === 'quota_low'
+            ? pick(MESSAGES, language).quota(quota)
+            : pick(ERRORS, language)[problem]({ source: name }),
+      },
+      name,
+    );
+  }
+
+  async publishSceneEvent(key, data, about) {
     try {
-      await this.gladys.publishSceneEvent(trigger.key, data);
-      logger.debug(`Scene trigger ${trigger.key} fired for ${parcel.name}`);
+      await this.gladys.publishSceneEvent(key, data);
+      logger.debug(`Scene trigger ${key} fired for ${about}`);
     } catch (err) {
-      logger.warn(`Scene trigger ${trigger.key} refused: ${err.message}`);
+      logger.warn(`Scene trigger ${key} refused: ${err.message}`);
     }
   }
 
   urlOf(parcel) {
+    if (parcel.carrierKey === 'mondial_relay' && parcel.postalCode) {
+      // The carrier's own page, which asks for both.
+      const query = new URLSearchParams({
+        numeroExpedition: parcel.number,
+        codePostal: parcel.postalCode,
+      });
+      return `https://www.mondialrelay.fr/suivi-de-colis/?${query}`;
+    }
     return parcel.url ?? `${seventeen.TRACKING_PAGE}${encodeURIComponent(parcel.number)}`;
   }
 
@@ -700,10 +912,6 @@ export class Tracker {
       this.toArchive(parcel, now);
       changed = true;
     }
-    if (changed) {
-      // Fire and forget: the archived parcels leave the Discover tab.
-      this.publishDevices();
-    }
     return changed;
   }
 
@@ -717,12 +925,10 @@ export class Tracker {
 
   // --- Gladys ----------------------------------------------------------------
 
+  /** The "Parcel tracking" device, the same whatever the parcels: published at start. */
   async publishDevices() {
-    const devices = this.sortedParcels().map((parcel) =>
-      buildDevice(this.gladys, parcel, this.config.language),
-    );
     try {
-      await this.gladys.publishDiscoveredDevices(devices);
+      await this.gladys.publishDiscoveredDevices([buildDevice(this.gladys, this.config.language)]);
     } catch (err) {
       logger.warn(`Publishing the devices failed: ${err.message}`);
     }
@@ -732,42 +938,21 @@ export class Tracker {
     return new Set((this.gladys.devices ?? []).map((device) => device.external_id));
   }
 
-  formatDate(iso, withTime) {
-    const date = new Date(iso ?? '');
-    if (Number.isNaN(date.getTime())) {
-      return EMPTY;
-    }
-    const options = withTime
-      ? { dateStyle: 'medium', timeStyle: 'short' }
-      : { weekday: 'long', day: 'numeric', month: 'long' };
-    return new Intl.DateTimeFormat(this.config.language, options).format(date);
-  }
-
-  /** The six states of a parcel's device. */
-  statesOf(parcel) {
-    const ids = deviceIds(this.gladys, parcel.number);
-    const values = {
-      status: pick(STATUS_LABELS, this.config.language)[parcel.status],
-      event: parcel.lastEvent?.text || EMPTY,
-      location: parcel.lastEvent?.location || EMPTY,
-      event_date: this.formatDate(parcel.lastEvent?.date, true),
-      carrier: parcel.carrier || EMPTY,
-      eta: this.isDone(parcel) ? EMPTY : this.formatDate(parcel.estimatedDate, false),
-    };
-    return Object.entries(values).map(([key, text]) => ({
+  /** The four counters of the "Parcel tracking" device. */
+  summaryStates() {
+    const ids = deviceIds(this.gladys);
+    return Object.entries(this.counts()).map(([key, state]) => ({
       device_feature_external_id: ids[key],
-      text: text.slice(0, 250),
+      state,
     }));
   }
 
   async publishStates() {
-    const created = this.createdDevices();
-    const states = [...this.parcels.values()]
-      .filter((parcel) => created.has(deviceIds(this.gladys, parcel.number).device))
-      .flatMap((parcel) => this.statesOf(parcel));
-    if (states.length === 0) {
+    // The devices of the 1.0 versions (one per parcel) get no state any more.
+    if (!this.createdDevices().has(deviceIds(this.gladys).device)) {
       return;
     }
+    const states = this.summaryStates();
     try {
       await this.gladys.publishChangedStates(states, { heartbeat: HEARTBEAT_MS });
       if (this.publishFailed) {
@@ -785,10 +970,7 @@ export class Tracker {
   }
 
   async onDeviceCreated(device) {
-    const parcel = [...this.parcels.values()].find(
-      (entry) => deviceIds(this.gladys, entry.number).device === device?.external_id,
-    );
-    if (!parcel) {
+    if (device?.external_id !== deviceIds(this.gladys).device) {
       return;
     }
     // Gladys dropped the states sent before the device existed: all again.
@@ -847,7 +1029,7 @@ export class Tracker {
 
   // --- Views -------------------------------------------------------------------
 
-  /** Parcels in display order: what needs the user first, then the most recent. */
+  /** Parcels in display order: what needs the user first, then the latest added. */
   sortedParcels() {
     const rank = (parcel) => {
       const index = DISPLAY_ORDER.indexOf(parcel.status);
@@ -856,8 +1038,8 @@ export class Tracker {
     return [...this.parcels.values()].sort(
       (a, b) =>
         rank(a) - rank(b) ||
-        (b.lastEvent?.date ?? '').localeCompare(a.lastEvent?.date ?? '') ||
-        b.addedAt - a.addedAt,
+        b.addedAt - a.addedAt ||
+        (b.lastEvent?.date ?? '').localeCompare(a.lastEvent?.date ?? ''),
     );
   }
 
@@ -872,6 +1054,8 @@ export class Tracker {
       out_for_delivery: active.filter((p) => p.status === 'out_for_delivery').length,
       awaiting_pickup: active.filter((p) => p.status === 'awaiting_pickup').length,
       problems: active.filter((p) => p.status === 'problem').length,
+      // Delivered and still in the list (until archived): not "on the way".
+      delivered: [...this.parcels.values()].filter((p) => p.status === 'delivered').length,
     };
   }
 
@@ -897,7 +1081,7 @@ export class Tracker {
    * @returns {Promise<{ parcel: object, isNew: boolean }>}
    * @throws {UserError}
    */
-  async track(rawNumber, rawName, { extract = false } = {}) {
+  async track(rawNumber, rawName, { extract = false, carrierKey = null, postalCode = null } = {}) {
     const number = extract ? extractNumber(rawNumber) : normalizeNumber(rawNumber);
     if (!number) {
       const value = cleanText(String(rawNumber ?? ''), 40);
@@ -911,10 +1095,22 @@ export class Tracker {
         logger.info(`Parcel ${number} renamed ${name}`);
         await this.afterChange();
       }
+      if (await this.setCarrier(existing, carrierKey, postalCode)) {
+        await this.runCycleNow({ only: new Set([number]) });
+        await this.afterChange();
+      }
       return { parcel: existing, isNew: false };
     }
     if (this.parcels.size >= MAX_PARCELS) {
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].tooMany({ max: MAX_PARCELS })));
+      // The latest orders come first: the oldest delivered parcel makes room.
+      const oldestDelivered = [...this.parcels.values()]
+        .filter((parcel) => this.isDone(parcel))
+        .sort((a, b) => a.addedAt - b.addedAt)[0];
+      if (!oldestDelivered) {
+        throw new UserError(inAllLanguages((l) => MESSAGES[l].tooMany({ max: MAX_PARCELS })));
+      }
+      logger.info(`${oldestDelivered.name} archived to make room`);
+      this.toArchive(oldestDelivered, this.now());
     }
     const now = this.now();
     const archived = this.archive.find((entry) => entry.number === number);
@@ -933,13 +1129,236 @@ export class Tracker {
       number,
       now,
     );
+    await this.setCarrier(parcel, carrierKey, postalCode);
     this.archive = this.archive.filter((entry) => entry.number !== number);
     this.parcels.set(number, parcel);
     logger.info(`Parcel ${parcel.name} added`);
-    await this.publishDevices();
     await this.runCycleNow({ only: new Set([number]) });
     await this.afterChange();
     return { parcel, isNew: true };
+  }
+
+  /** Records the carrier and postal code given when adding (empty = kept). */
+  async setCarrier(parcel, carrierKey, postalCode) {
+    return this.applyCarrier(
+      parcel,
+      carrierKey || parcel.carrierKey,
+      postalCode || parcel.postalCode,
+    );
+  }
+
+  /**
+   * Sets exactly this carrier (null = detection) and postal code (null = none).
+   * A parcel already registered on 17TRACK is registered again: 17TRACK keeps
+   * the first registration otherwise.
+   * @returns {Promise<boolean>} true when the parcel must be read again
+   */
+  async applyCarrier(parcel, carrierKey, postalCode) {
+    if (carrierKey === parcel.carrierKey && postalCode === parcel.postalCode) {
+      return false;
+    }
+    // Only the carrier changes: 17TRACK changes it on the registration (no
+    // quota). A postal code added, changed or removed, a return to detection
+    // or a refused change: deleted and registered again (one quota unit).
+    if (
+      postalCode === parcel.postalCode &&
+      carrierKey !== null &&
+      parcel.registered &&
+      (await this.changeCarrierOnSeventeen(parcel, CARRIERS[carrierKey].code))
+    ) {
+      Object.assign(parcel, { carrierKey, status: 'pending' });
+      logger.info(`${parcel.name}: carrier changed to ${carrierKey}`);
+      return true;
+    }
+    if (parcel.registered && this.usable(SOURCES.SEVENTEEN)) {
+      try {
+        await this.pace(SOURCES.SEVENTEEN);
+        await seventeen.deleteTrack([parcel.number], {
+          apiKey: this.config.seventeenTrackKey,
+          fetch: this.fetch,
+        });
+      } catch (err) {
+        logger.debug(`17TRACK kept ${parcel.name}: ${err.message}`);
+      }
+    }
+    Object.assign(parcel, {
+      carrierKey,
+      postalCode,
+      registered: false,
+      registerFailedAt: null,
+      carrierUnknown: false,
+      source: null,
+      dhlTried: false,
+      status: 'pending',
+    });
+    logger.info(
+      `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,
+    );
+    return true;
+  }
+
+  /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
+  /**
+   * A number 17TRACK already knew (added earlier without a carrier, or on its
+   * website) keeps that registration, without the carrier the user chose:
+   * set it there (no quota).
+   */
+  async forceCarrier(parcel) {
+    if (await this.changeCarrierOnSeventeen(parcel, CARRIERS[parcel.carrierKey].code)) {
+      logger.info(`${parcel.name}: carrier set to ${parcel.carrierKey} on 17TRACK`);
+    } else {
+      logger.info(`${parcel.name}: 17TRACK already had this number and kept its carrier`);
+    }
+  }
+
+  async changeCarrierOnSeventeen(parcel, code) {
+    if (!this.usable(SOURCES.SEVENTEEN)) {
+      return false;
+    }
+    try {
+      await this.pace(SOURCES.SEVENTEEN);
+      const { accepted, rejected } = await seventeen.changeCarrier(
+        [{ number: parcel.number, carrier: code }],
+        { apiKey: this.config.seventeenTrackKey, fetch: this.fetch },
+      );
+      if (accepted.has(parcel.number)) {
+        return true;
+      }
+      logger.debug(
+        `17TRACK kept the carrier of ${parcel.name} (code ${rejected.get(parcel.number)})`,
+      );
+    } catch (err) {
+      logger.debug(`17TRACK kept the carrier of ${parcel.name}: ${err.message}`);
+    }
+    return false;
+  }
+
+  /** The widget's "Add" form: number, postal code, carrier, name. */
+  /**
+   * The carrier and postal code of a form (widget or scene action): a carrier
+   * of the list or null (automatic detection), a valid postal code or null;
+   * Mondial Relay without its postal code is refused.
+   */
+  formCarrier(values = {}) {
+    const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
+    const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
+    const postalCode = normalizePostalCode(rawPostal);
+    if (rawPostal && !postalCode) {
+      const value = cleanText(rawPostal, 12);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
+    }
+    if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
+      const { name } = CARRIERS[carrierKey];
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
+    }
+    return { carrierKey, postalCode };
+  }
+
+  async addFromWidget(values = {}) {
+    const { carrierKey, postalCode } = this.formCarrier(values);
+    // "Add" only adds: a parcel already tracked is changed with "Edit".
+    const existing = this.parcels.get(normalizeNumber(values.number));
+    if (existing) {
+      throw new UserError(
+        inAllLanguages((l) => MESSAGES[l].alreadyTracked({ name: existing.name })),
+      );
+    }
+    const { parcel } = await this.track(values.number, values.name, { carrierKey, postalCode });
+    this.forgetEditing(); // another action sent: "Edit <name>" leaves, like after an edit
+    const hint = this.addHint(parcel);
+    return inAllLanguages((l) => {
+      const status = STATUS_LABELS[l][parcel.status] ?? STATUS_LABELS[l].pending;
+      const added = MESSAGES[l].added({ name: parcel.name, status });
+      return hint ? `${added} ${MESSAGES[l][hint]}` : added;
+    });
+  }
+
+  /** What keeps a parcel just added from being read: no key, or no source for it. */
+  addHint(parcel) {
+    if (!this.keyOf(SOURCES.DHL) && !this.keyOf(SOURCES.SEVENTEEN)) {
+      return 'noKey';
+    }
+    const noSource =
+      !this.keyOf(SOURCES.SEVENTEEN) &&
+      parcel.status === 'not_found' &&
+      !looksLikeDhl(parcel.number);
+    return noSource ? 'noSource' : null;
+  }
+
+  /**
+   * The parcel chosen with the widget's "Edit" button, whose own pre-filled
+   * form the widget then shows (the core builds a form before any choice, so
+   * it cannot pre-fill one for the parcel chosen in it). Forgotten after the
+   * edit, when the parcel leaves, or after 3 minutes: the core does not tell
+   * when the user closes the form without sending it, so a timer refreshes
+   * the widget then (not sooner: the core refuses an action no longer in the
+   * content, which would fail a form still being filled).
+   */
+  editingParcel() {
+    const { number, at } = this.editing ?? {};
+    const parcel = number ? this.parcels.get(number) : null;
+    return parcel && this.now() - at < EDITING_MS ? parcel : null;
+  }
+
+  /** The widget's "Edit" button: chooses the parcel. */
+  async chooseForEdit(values = {}) {
+    const parcel = this.parcels.get(values.parcel);
+    if (!parcel) {
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
+    }
+    this.editing = { number: parcel.number, at: this.now() };
+    clearTimeout(this.editingTimer);
+    if (this.timers) {
+      this.editingTimer = setTimeout(() => this.refreshWidget(), EDITING_MS + 1000);
+      this.editingTimer.unref?.();
+    }
+    return inAllLanguages((l) => MESSAGES[l].tapEdit({ value: editLabel(parcel.name, l) }));
+  }
+
+  /** The pre-filled form of the chosen parcel: postal code, carrier, name. */
+  async editFromWidget(params = {}, values = {}) {
+    const parcel = this.parcels.get(params.parcel);
+    if (!parcel) {
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
+    }
+    if (values.remove === true) {
+      return this.removeFromWidget({ parcel: parcel.number });
+    }
+    const { carrierKey, postalCode } = this.formCarrier(values);
+    const name = cleanName(values.name) || parcel.name;
+    const renamed = name !== parcel.name;
+    if (renamed) {
+      parcel.name = name;
+      logger.info(`Parcel ${parcel.number} renamed ${name}`);
+    }
+    const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
+    this.forgetEditing();
+    if (!renamed && !reread) {
+      return inAllLanguages((l) => MESSAGES[l].nothingToEdit({ name: parcel.name }));
+    }
+    if (reread) {
+      await this.runCycleNow({ only: new Set([parcel.number]) });
+    }
+    await this.afterChange();
+    return inAllLanguages((l) => MESSAGES[l].edited({ name: parcel.name }));
+  }
+
+  /** The "Stop tracking this parcel" box of "Edit <name>". */
+  async removeFromWidget(values = {}) {
+    if (this.editing?.number === values.parcel) {
+      this.forgetEditing();
+    }
+    const parcel = await this.untrack(values.parcel);
+    if (!parcel) {
+      const value = cleanText(String(values.parcel ?? ''), 40);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].notTracked({ value })));
+    }
+    return inAllLanguages((l) => MESSAGES[l].removed({ name: parcel.name }));
+  }
+
+  forgetEditing() {
+    this.editing = null;
+    clearTimeout(this.editingTimer);
   }
 
   /**
@@ -973,7 +1392,6 @@ export class Tracker {
         logger.debug(`17TRACK kept ${parcel.name}: ${err.message}`);
       }
     }
-    await this.publishDevices();
     await this.afterChange();
     return parcel;
   }
@@ -982,47 +1400,6 @@ export class Tracker {
     this.save();
     this.refreshWidget();
     await this.publishStates();
-  }
-
-  /** Configuration action "Track a parcel". */
-  async trackAction(fields = {}) {
-    const { parcel, isNew } = await this.track(fields.number, fields.name);
-    if (!isNew) {
-      if (cleanName(fields.name)) {
-        return inAllLanguages((l) => MESSAGES[l].renamed({ name: parcel.name }));
-      }
-      return inAllLanguages((l) =>
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
-      );
-    }
-    const hasKey = this.keyOf(SOURCES.DHL) || this.keyOf(SOURCES.SEVENTEEN);
-    const noSource =
-      hasKey &&
-      !this.keyOf(SOURCES.SEVENTEEN) &&
-      parcel.status === 'not_found' &&
-      !looksLikeDhl(parcel.number);
-    return inAllLanguages((l) => {
-      const parts = [
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
-      ];
-      if (!hasKey) {
-        parts.push(MESSAGES[l].noKey);
-      } else if (noSource) {
-        parts.push(MESSAGES[l].noSource);
-      }
-      parts.push(MESSAGES[l].addedCreate);
-      return parts.join(' ');
-    });
-  }
-
-  /** Configuration action "Stop tracking a parcel". */
-  async untrackAction(fields = {}) {
-    const parcel = await this.untrack(fields.parcel);
-    if (!parcel) {
-      const value = cleanText(String(fields.parcel ?? ''), 40);
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].notTracked({ value })));
-    }
-    return inAllLanguages((l) => MESSAGES[l].removed({ name: parcel.name }));
   }
 
   /** Configuration action "Read the parcels now": ignores the intervals, once. */

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DEFAULT_CONFIG, KEEP_DELIVERED_DAYS, LANGUAGES } from '../src/config.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
-import { TRIGGERS } from '../src/status.js';
+import { OTHER_TRIGGERS, TRIGGERS } from '../src/status.js';
 import { WIDGET_KEY } from '../src/tracker.js';
 import { WIDGETS } from '../src/widgets.js';
 import { after, createApi, createWorld, NUMBERS, track } from './helpers/world.js';
@@ -97,7 +97,12 @@ test('every scene action has a handler, and its outputs are the declared ones', 
 test('the scene triggers fired are the declared ones, with their filters and variables', async (t) => {
   assert.deepEqual(
     keysOf(manifest.scene_triggers).sort(),
-    [...new Set(Object.values(TRIGGERS).map((trigger) => trigger.key))].sort(),
+    [
+      ...new Set([
+        ...Object.values(TRIGGERS).map((trigger) => trigger.key),
+        ...Object.values(OTHER_TRIGGERS),
+      ]),
+    ].sort(),
   );
   const api = createApi();
   const world = await createWorld({ api });
@@ -111,10 +116,11 @@ test('the scene triggers fired are the declared ones, with their filters and var
     api.seventeen.answers[numbers[index]] = name;
   });
   await after(world, 60 * 60_000);
+  // The status triggers; test/scene-triggers.test.js fires the others.
   const fired = world.fake.sceneEvents;
   assert.deepEqual(
     [...new Set(fired.map((event) => event.key))].sort(),
-    keysOf(manifest.scene_triggers).sort(),
+    [...new Set(Object.values(TRIGGERS).map((trigger) => trigger.key))].sort(),
   );
   assert.equal(fired.length, 4);
   for (const event of fired) {
@@ -125,12 +131,10 @@ test('the scene triggers fired are the declared ones, with their filters and var
       [...new Set(declared)].sort(),
       `${event.key} sends every declared key, and only those`,
     );
-    for (const value of Object.values(event.data)) {
-      assert.equal(typeof value, 'string');
+    for (const variable of trigger.variables) {
+      assert.equal(typeof event.data[variable.key], variable.type, `${event.key}.${variable.key}`);
     }
-    // The parcel filter is the external id of the parcel's device.
-    assert.ok(world.fake.discoveredDevices.some((d) => d.external_id === event.data.parcel));
-    const reason = field(trigger.fields, 'reason');
+    const reason = field(trigger.fields ?? [], 'reason');
     if (reason) {
       assert.ok(optionValues(reason).includes(event.data.reason));
     }
@@ -206,13 +210,14 @@ test('the catalog description holds 10 to 100 characters per language', () => {
   }
 });
 
-test('trigger filters: no secret, optional (a wildcard by default), devices as the parcel source', () => {
+test('trigger filters: no secret, optional (a wildcard by default), no device filter', () => {
   for (const trigger of manifest.scene_triggers) {
     for (const entry of trigger.fields ?? []) {
       assert.ok(['string', 'number', 'select', 'multi_select'].includes(entry.type), entry.key);
       assert.notEqual(entry.required, true, `${trigger.key}.${entry.key}`);
+      // One "Parcel tracking" device, no device per parcel: nothing to pick there.
+      assert.notEqual(entry.source, 'devices', `${trigger.key}.${entry.key}`);
     }
-    assert.equal(field(trigger.fields, 'parcel').source, 'devices');
   }
 });
 

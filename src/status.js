@@ -29,9 +29,9 @@ export const FINAL_STATUSES = new Set(['delivered']);
 
 // Display order: what needs the user first.
 export const DISPLAY_ORDER = [
-  'out_for_delivery',
   'awaiting_pickup',
   'problem',
+  'out_for_delivery',
   'in_transit',
   'info_received',
   'not_found',
@@ -47,6 +47,16 @@ export const TRIGGERS = {
   problem: { key: 'parcel_needs_attention', reason: 'problem' },
 };
 export const ATTENTION_REASONS = ['awaiting_pickup', 'problem'];
+
+// Triggers that are not a status reached: the parcel leaves, waits, stalls, is
+// due today, and a source (17TRACK, DHL) in trouble.
+export const OTHER_TRIGGERS = {
+  shipped: 'parcel_shipped',
+  waitingPickup: 'parcel_waiting_pickup',
+  stalled: 'parcel_stalled',
+  dueToday: 'parcel_due_today',
+  sourceProblem: 'source_problem',
+};
 
 // --- 17TRACK -----------------------------------------------------------------
 // Main statuses of the API (v2.2 `track_info.latest_status.status`).
