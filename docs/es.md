@@ -17,8 +17,8 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
 ## Qué hace la integración
 
 - Usted añade, modifica y quita sus paquetes **desde el widget «Mis paquetes»** de su panel: número de seguimiento,
-  código postal de entrega, transportista y nombre («Zapatillas de correr»). La acción «Seguir un paquete» de la
-  configuración o de una escena también añade uno, por ejemplo desde el asunto de un correo.
+  código postal de entrega, transportista y nombre («Zapatillas de correr»). Una escena también puede añadir un
+  paquete, por ejemplo desde el asunto de un correo.
 - El transportista se reconoce por el número o se elige en una lista. El código postal es **obligatorio para Mondial
   Relay** y ayuda a GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket y Bpost.
 - Dos fuentes, cada una activada por su clave gratuita:
@@ -27,8 +27,8 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
     trayecto en una sola cronología.
 - El estado es **el mismo para todos los transportistas**: registrado, en tránsito, en reparto, para recoger,
   problema, entregado. El texto original del transportista sigue visible en el detalle.
-- Cada paquete se convierte en un **dispositivo** en Gladys: estado, último paso, lugar, fecha, transportista y fecha
-  de entrega prevista.
+- Un solo dispositivo, **«Seguimiento de paquetes»**, cuenta sus paquetes: en curso, en reparto, para recoger, con un
+  problema y entregados. Nada que crear ni que borrar paquete por paquete.
 - Tres disparadores de escena (en reparto, entregado, paquete que requiere su atención) y tres acciones de escena
   (seguir un paquete, dejar de seguir un paquete, leer mis paquetes).
 - 10 paquetes seguidos como máximo. Un paquete entregado se archiva solo al cabo de 7 días (ajustable).
@@ -49,24 +49,16 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
 Instale la integración desde **Integraciones → Instalar desde GitHub** con la dirección
 `https://github.com/guim31/gladys-colis` y abra su configuración.
 
-| Ajuste                            | Por defecto | Función                                                                                          |
-| --------------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
-| Clave de API de 17TRACK           | (vacía)     | Su clave de 17TRACK. Nunca aparece en los registros.                                             |
-| Clave de API de DHL               | (vacía)     | La API Key de su aplicación DHL. Nunca aparece en los registros.                                 |
-| Conservar los paquetes entregados | 7 días      | Un paquete entregado se archiva tras este plazo (de 1 a 30 días).                                |
-| Idioma                            | Francés     | Idioma de los estados, de los nombres de funciones de los nuevos dispositivos y de los mensajes. |
+| Ajuste                            | Por defecto | Función                                                                                             |
+| --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------- |
+| Clave de API de 17TRACK           | (vacía)     | Su clave de 17TRACK. Nunca aparece en los registros.                                                |
+| Clave de API de DHL               | (vacía)     | La API Key de su aplicación DHL. Nunca aparece en los registros.                                    |
+| Conservar los paquetes entregados | 7 días      | Un paquete entregado se archiva tras este plazo (de 1 a 30 días).                                   |
+| Idioma                            | Francés     | Idioma de los estados, de los nombres del dispositivo (al crearlo), de las escenas y los registros. |
 
-Las acciones de la configuración:
-
-- **Seguir un paquete**: el número de seguimiento (se admiten espacios, puntos y guiones) y un nombre opcional. El
-  paquete se lee en el acto. El mismo número con otro nombre cambia el nombre del paquete. Cree después su
-  dispositivo en la pestaña **Descubrir**.
-- **Dejar de seguir un paquete**: por su nombre o su número. Su dispositivo sigue en Gladys: elimínelo desde la
-  página del dispositivo.
-- **Leer los paquetes ahora**: lee en el acto cada paquete en curso, comprueba las claves y muestra la cuota de
-  17TRACK restante y las consultas DHL usadas hoy.
-
-«Seguir un paquete» no tiene transportista ni código postal: para Mondial Relay, use el botón «Añadir» del widget.
+La configuración solo conserva una acción, **Leer los paquetes ahora**: lee enseguida cada paquete en curso,
+comprueba las claves e indica la cuota de 17TRACK restante y las consultas de DHL usadas en el día. Los paquetes se
+añaden y se modifican desde el widget.
 
 ## Cuotas y ritmo de lectura
 
@@ -96,25 +88,25 @@ La integración lee cada paquete a un ritmo que sigue su estado, sin superar nun
   día, espacia sus consultas 5 segundos y ralentiza el ritmo cuando muchos paquetes de DHL se reparten el día. Una
   vez hechas las 240 consultas, los paquetes de DHL esperan al día siguiente (medianoche UTC).
 
-## Los dispositivos
+## El dispositivo «Seguimiento de paquetes»
 
-Un dispositivo por paquete, con el nombre del paquete («Zapatillas de correr (1Z999AA10123456784)»), que se crea en
-la pestaña **Descubrir**. Sus funciones, todas de solo lectura:
+Un solo dispositivo, que se crea una vez en la pestaña **Descubrir** de la integración. Se llama «Seguimiento de
+paquetes» en el idioma elegido, y sus contadores son de solo lectura y con historial:
 
-| Función          | Contenido                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| Estado           | Sin leer, Aún desconocido, Registrado, En tránsito, En reparto, Para recoger, Problema, Entregado |
-| Último paso      | El texto del transportista, tal como lo envía                                                     |
-| Lugar            | El lugar del último paso                                                                          |
-| Fecha del paso   | Fecha y hora del último paso                                                                      |
-| Transportista    | UPS, DHL Paket, Correos, Cainiao…                                                                 |
-| Entrega prevista | La fecha que anuncia el transportista, si existe                                                  |
+| Contador     | Qué cuenta                                                       |
+| ------------ | ---------------------------------------------------------------- |
+| En curso     | Los paquetes aún no entregados                                   |
+| En reparto   | Los paquetes que el repartidor trae hoy                          |
+| Para recoger | Los paquetes que esperan en un punto de recogida o un casillero  |
+| Problemas    | Los paquetes retenidos (entrega fallida, aduana, retraso…)       |
+| Entregado    | Los paquetes entregados que siguen en la lista, hasta su archivo |
 
-Un guion (—) sustituye lo que el transportista no indica. Los nombres de las funciones toman el idioma elegido al
-crear el dispositivo.
+Estos contadores sirven en las escenas, en el panel y en el historial. Los nombres toman el idioma elegido al crear el
+dispositivo.
 
-Cuando el paquete se archiva, sale de la pestaña Descubrir, pero su dispositivo sigue en Gladys con sus últimos
-valores: elimínelo cuando ya no lo necesite (Gladys no permite que una integración elimine un dispositivo).
+**¿Viene de una versión 1.0?** Creaba un dispositivo por paquete. Esos dispositivos se quedan en Gladys pero ya no
+reciben valores: bórrelos desde su página (Gladys no deja que una integración borre un dispositivo) y cree luego
+«Seguimiento de paquetes» en la pestaña Descubrir.
 
 ## El widget
 
@@ -152,9 +144,12 @@ integración lo vuelve a intentar 24 horas después.
 | Un paquete se ha entregado      | El transportista indica el paquete entregado (no para uno ya entregado al añadirlo).                                          |
 | Un paquete requiere su atención | El paquete espera en un punto de recogida o un casillero, o tiene un problema (entrega fallida, aduana, retraso, devolución). |
 
-Cada disparador puede limitarse a un paquete (vacío: todos los paquetes). «Un paquete requiere su atención» puede
-limitarse también a un motivo: «Para recoger» o «Problema». La información que se pasa a las acciones de la escena:
-nombre del paquete, número, transportista, estado, último paso, lugar y página de seguimiento (y el motivo).
+Los disparadores se activan para todos los paquetes. «Un paquete requiere su atención» puede limitarse a un motivo:
+«Para recoger» o «Problema». La información que se pasa a las acciones de la escena: nombre del paquete, número,
+transportista, estado, último paso, lugar y página de seguimiento (y el motivo).
+
+Las versiones 1.0 ofrecían también un filtro «Paquete», que listaba los dispositivos de los paquetes: desapareció con
+ellos, y una escena que lo usaba se activa ahora para cada paquete.
 
 Un disparador se activa una vez por cambio de estado: un reinicio de Gladys o de la integración no lo vuelve a
 activar.
@@ -199,8 +194,8 @@ activar.
   medianoche UTC.
 - **«Ya se siguen 10 paquetes»**: el paquete entregado más antiguo deja su sitio solo; sin paquete entregado, quite
   uno con «Modificar».
-- **El dispositivo no muestra nada**: créelo en la pestaña Descubrir y espere a la siguiente lectura o use «Leer los
-  paquetes ahora».
+- **El dispositivo no muestra nada**: cree «Seguimiento de paquetes» en la pestaña Descubrir y espere la lectura
+  siguiente o use «Leer los paquetes ahora».
 - Para más detalles, ponga el nivel de los registros en `debug` (variable `LOG_LEVEL=debug`): cada lectura se
   describe allí, sin mostrar nunca las claves.
 
