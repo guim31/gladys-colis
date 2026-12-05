@@ -301,7 +301,8 @@ export const WIDGETS = {
   [WIDGET_KEY]: {
     async get(tracker, { language = 'en', settings } = {}) {
       const parcels = tracker.sortedParcels();
-      const problem = warning(tracker, language);
+      // A refused key or a used-up quota: what the widget shows is stale.
+      const sourceWarning = warning(tracker, language);
       const button = addButton(language);
       if (parcels.length === 0) {
         const empty = 'Aucun colis suivi. Ajoutez-en un avec le bouton « Ajouter ».';
@@ -311,7 +312,7 @@ export const WIDGETS = {
             {
               type: 'text',
               variant: 'body',
-              text: truncate(problem ? `${empty} ${problem}` : empty, 300),
+              text: truncate(sourceWarning ? `${empty} ${sourceWarning}` : empty, 300),
             },
             button,
           ],
@@ -324,13 +325,19 @@ export const WIDGETS = {
       if (parcels.length > MAX_ITEMS) {
         lines.push(hiddenSummary(parcels.slice(MAX_ITEMS)));
       }
-      if (problem) {
-        lines.push(problem);
+      if (sourceWarning) {
+        lines.push(sourceWarning);
       }
+      const textLine =
+        lines.length > 0
+          ? { type: 'text', variant: 'body', text: truncate(lines.join(' '), 300) }
+          : null;
       // Budget of the core: 8 components. With the tiles one place is left,
-      // taken in this order: "Edit <name>", the problem line, the line under
-      // the list. The core places them itself (body line, then status line,
-      // under the list). Deleting is the box of the "Edit <name>" form.
+      // taken in this order: "Edit <name>" (its open form would close
+      // otherwise), the text line when a source is in trouble, the problem
+      // line, the text line of the parcels not shown. The core places them
+      // itself (text line, then problem line, under the list). Deleting is
+      // the box of the "Edit <name>" form.
       const components = [
         ...(tiles ? summaryTiles(parcels) : []),
         {
@@ -341,10 +348,9 @@ export const WIDGETS = {
         button,
         chooseButton(listed),
         editing ? editButton(editing, language) : null,
+        sourceWarning ? textLine : null,
         problemStatus(parcels),
-        lines.length > 0
-          ? { type: 'text', variant: 'body', text: truncate(lines.join(' '), 300) }
-          : null,
+        sourceWarning ? null : textLine,
       ]
         .filter(Boolean)
         .slice(0, MAX_COMPONENTS);

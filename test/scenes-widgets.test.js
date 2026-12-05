@@ -141,6 +141,26 @@ test('the parcels with a problem: a status line, within the budget of the core',
   assert.equal(widget.components.filter((c) => c.type === 'button').length, 3);
 });
 
+test('a source in trouble outranks the problem line: the states shown are stale', async (t) => {
+  const w = await world(t, { config: { dhl_key: 'refused', language: 'fr' } });
+  const content = async (settings) =>
+    (await w.fake.widgetGet('parcels', { language: 'fr', settings })).data.content;
+  await track(w, NUMBERS.problem, 'Livre');
+  await track(w, NUMBERS.dhlTransit, 'Lampe');
+  let widget = await content();
+  assert.doesNotThrow(() => validateWidgetContent(widget));
+  assert.match(widget.components.at(-1).text, /DHL refuse la clé/);
+  assert.equal(
+    widget.components.find((c) => c.type === 'status'),
+    undefined,
+  );
+  widget = await content({ summary_tiles: false });
+  assert.deepEqual(
+    widget.components.slice(-2).map((c) => c.type),
+    ['text', 'status'],
+  );
+});
+
 test('a carrier 17TRACK cannot tell: said on the card, chosen with Edit', async (t) => {
   const w = await world(t, { config: { language: 'fr' } });
   const number = 'RR482715396FR';
