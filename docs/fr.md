@@ -28,7 +28,8 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
   livré. Le texte d'origine du transporteur reste visible dans le détail.
 - Un seul appareil, **« Suivi des colis »**, compte vos colis : non livrés, en livraison, à retirer, en difficulté et
   livrés. Rien à créer ni à supprimer colis par colis.
-- Trois déclencheurs de scène (en cours de livraison, livré, colis qui demande votre attention) et trois actions de
+- Huit déclencheurs de scène (expédié, en cours de livraison, livraison prévue aujourd'hui, livré, colis qui demande
+  votre attention, qui attend d'être retiré ou qui n'avance plus, problème de clé ou de quota) et trois actions de
   scène (suivre un colis, arrêter de suivre un colis, lire l'état de mes colis).
 - 10 colis suivis au plus. Un colis livré est archivé tout seul au bout de 7 jours (réglable).
 
@@ -138,27 +139,41 @@ suite. Sinon, l'intégration réessaie 24 heures plus tard.
 
 ## Déclencheurs de scène
 
-| Déclencheur                        | Quand                                                                                                         |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Un colis est en cours de livraison | Le livreur a pris le colis pour sa tournée du jour.                                                           |
-| Un colis est livré                 | Le transporteur indique le colis livré (pas pour un colis déjà livré à son ajout).                            |
-| Un colis demande votre attention   | Le colis attend en point relais ou en consigne, ou a un problème (livraison manquée, douane, retard, retour). |
+| Déclencheur                          | Quand                                                                                                                                        |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Un colis est expédié                 | Le transporteur a pris le colis : il passe d'annoncé à en transit. Pas pour un colis déjà en route à son ajout (Amazon, souvent).            |
+| Un colis est en cours de livraison   | Le livreur a pris le colis pour sa tournée du jour.                                                                                          |
+| Une livraison est prévue aujourd'hui | Le transporteur prévoit de livrer aujourd'hui un colis annoncé ou en transit. Une fois, à partir de 7 h.                                     |
+| Un colis est livré                   | Le transporteur indique le colis livré (pas pour un colis déjà livré à son ajout).                                                           |
+| Un colis demande votre attention     | Le colis attend en point relais ou en consigne, ou a un problème (livraison manquée, douane, retard, retour).                                |
+| Un colis attend d'être retiré        | Le colis est en point relais ou en consigne depuis 3, puis 5, puis 7 jours.                                                                  |
+| Un colis n'avance plus               | Aucune nouvelle étape depuis 5 jours pour un colis annoncé ou en transit. Une fois par étape.                                                |
+| Problème de clé ou de quota          | 17TRACK ou DHL refuse la clé, un quota est atteint, il reste moins de 10 enregistrements 17TRACK, ou les lectures DHL du jour sont épuisées. |
 
-Les déclencheurs partent pour tous les colis. « Un colis demande votre attention » peut se limiter à un motif :
-« À retirer » ou « Problème ». Les informations transmises aux actions de la scène : nom du colis, numéro,
-transporteur, statut, dernière étape, lieu et page de suivi (et le motif).
+Chaque déclencheur de colis peut se limiter à un ou plusieurs **transporteurs** : celui choisi pour le colis, sinon
+celui reconnu par 17TRACK ; « Autres » couvre ceux qui ne sont pas dans la liste. « Un colis demande votre attention »
+peut aussi se limiter à un motif (« À retirer » ou « Problème »), et « Un colis attend d'être retiré » à 3, 5 ou 7
+jours. Un filtre laissé vide laisse tout passer.
+
+Les informations transmises aux actions de la scène : nom du colis, numéro, transporteur, statut, dernière étape, lieu
+et page de suivi. S'y ajoutent le motif en clair (« À retirer » ou « Problème ») et son code pour « Un colis demande
+votre attention », et le nombre de jours pour « Un colis attend d'être retiré » et « Un colis n'avance plus ».
+« Problème de clé ou de quota » se limite à une source et à des problèmes ; il transmet la source, le problème et un
+message qui l'explique.
 
 Les versions 1.0 proposaient aussi un filtre « Colis », qui listait les appareils des colis : il a disparu avec eux,
 et une scène qui s'en servait part désormais pour chaque colis.
 
-Un déclencheur part une seule fois par changement de statut : un redémarrage de Gladys ou de l'intégration ne le
-relance pas.
+Un déclencheur de colis part une seule fois par changement de statut, et chaque rappel une seule fois : un redémarrage
+de Gladys ou de l'intégration ne les relance pas.
 
 ## Actions de scène
 
 - **Suivre un colis** : ajoute un colis. Le champ numéro accepte aussi un texte entier, comme l'objet d'un mail de
-  confirmation de commande : le premier numéro de suivi qu'il contient est retenu. Résultats : numéro, nom, statut,
-  transporteur, et « Nouveau colis » (1 ou 0).
+  confirmation de commande : le premier numéro de suivi qu'il contient est retenu. Le transporteur et le code postal
+  de livraison sont facultatifs et vérifiés comme dans le widget : sans transporteur, il est reconnu d'après le
+  numéro ; Mondial Relay demande le code postal. Résultats : numéro, nom, statut, transporteur, et « Nouveau colis »
+  (1 ou 0).
 - **Arrêter de suivre un colis** : par son nom ou son numéro. Résultat « Retiré » : 1, ou 0 si aucun colis ne
   correspond.
 - **Lire l'état de mes colis** : une phrase comme « Vous avez 2 colis en cours : Chaussures, en cours de livraison
@@ -170,12 +185,15 @@ relance pas.
 - **Le livreur arrive** : déclencheur « Un colis est en cours de livraison », action « Envoyer un message » : « Le
   colis {nom du colis} arrive aujourd'hui ({transporteur}) ». Ajoutez une condition de présence pour ne prévenir que
   si personne n'est à la maison.
-- **Penser au point relais** : déclencheur « Un colis demande votre attention », motif « À retirer », puis un message
-  « {nom du colis} vous attend : {dernière étape} ».
+- **Penser au point relais** : déclencheur « Un colis attend d'être retiré », 5 jours, puis un message « {nom du
+  colis} vous attend depuis {jours d'attente} jours : {lieu de la dernière étape} ».
+- **Relancer le vendeur** : déclencheur « Un colis n'avance plus », puis un message « {nom du colis} n'a pas bougé
+  depuis {jours sans nouvelle} jours ».
 - **Le point du matin** : déclencheur horaire à 8 h, action « Lire l'état de mes colis », puis « Continuer seulement
   si » colis en cours > 0, et une annonce vocale de la phrase.
 - **Suivi automatique depuis vos mails** : avec une intégration de messagerie, passez l'objet du mail d'expédition à
   l'action « Suivre un colis ».
+- **Une clé à renouveler** : déclencheur « Problème de clé ou de quota », puis un message avec son {message}.
 
 ## Dépannage
 
@@ -209,6 +227,7 @@ relance pas.
 - Les textes des étapes restent dans la langue du transporteur.
 - Les déclencheurs suivent le rythme de lecture et celui de 17TRACK : « en cours de livraison » peut arriver plusieurs
   heures après la prise en charge par le livreur.
+- « Une livraison est prévue aujourd'hui » dépend de la date donnée par le transporteur : tous n'en donnent pas.
 - 10 colis suivis au plus. Une mise à jour depuis la 1.0 archive les colis au-delà de 10 (les livrés, puis les plus
   anciens) : ajouter de nouveau le numéro en ramène un avec son historique.
 - UPS, FedEx et USPS ont aussi des API officielles, mais elles demandent un compte professionnel et une

@@ -48,6 +48,16 @@ export const TRIGGERS = {
 };
 export const ATTENTION_REASONS = ['awaiting_pickup', 'problem'];
 
+// Triggers that are not a status reached: the parcel leaves, waits, stalls, is
+// due today, and a source (17TRACK, DHL) in trouble.
+export const OTHER_TRIGGERS = {
+  shipped: 'parcel_shipped',
+  waitingPickup: 'parcel_waiting_pickup',
+  stalled: 'parcel_stalled',
+  dueToday: 'parcel_due_today',
+  sourceProblem: 'source_problem',
+};
+
 // --- 17TRACK -----------------------------------------------------------------
 // Main statuses of the API (v2.2 `track_info.latest_status.status`).
 const SEVENTEEN_TRACK = {

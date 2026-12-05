@@ -4,8 +4,9 @@
 //
 // - track_parcel: adds a parcel from a scene. The number field takes a whole
 //   text too (the subject of a mail passed by a mail integration, a message):
-//   the first tracking number found in it is used. Throwing fails this action
-//   only, which the scene logs.
+//   the first tracking number found in it is used. The carrier and the postal
+//   code are optional, checked like the widget's form. Throwing fails this
+//   action only, which the scene logs.
 // - untrack_parcel: stops tracking a parcel, by number or by name; `removed`
 //   says whether one was found (a scene action is never a condition).
 // - read_parcels: a sentence for a message or a voice announcement, and the
@@ -19,7 +20,13 @@ import { pick, STATUS_LABELS } from './texts.js';
 
 export const SCENE_ACTIONS = {
   async track_parcel(tracker, { fields }) {
-    const { parcel, isNew } = await tracker.track(fields.number, fields.name, { extract: true });
+    // Optional carrier and postal code, checked like the widget's "Add".
+    const { carrierKey, postalCode } = tracker.formCarrier(fields);
+    const { parcel, isNew } = await tracker.track(fields.number, fields.name, {
+      extract: true,
+      carrierKey,
+      postalCode,
+    });
     return {
       number: parcel.number,
       name: parcel.name,

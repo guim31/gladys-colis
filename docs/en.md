@@ -29,8 +29,9 @@ This integration is not affiliated with the carriers or 17TRACK.
   delivered. The carrier's own text stays visible in the details.
 - One device, **"Parcel tracking"**, counts your parcels: not delivered, out for delivery, to pick up, with a problem and
   delivered. Nothing to create or delete parcel by parcel.
-- Three scene triggers (out for delivery, delivered, parcel that needs you) and three scene actions (track a parcel,
-  stop tracking a parcel, read my parcels).
+- Eight scene triggers (shipped, out for delivery, delivery expected today, delivered, parcel that needs you, waits
+  to be picked up or no longer moves, key or quota in trouble) and three scene actions (track a parcel, stop tracking
+  a parcel, read my parcels).
 - 10 parcels tracked at most. A delivered parcel is archived on its own after 7 days (adjustable).
 
 ## Requirements
@@ -136,26 +137,39 @@ see "Edit"': choose its carrier with "Edit", it is registered again at once. Oth
 
 ## Scene triggers
 
-| Trigger                      | When                                                                                                        |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A parcel is out for delivery | The courier has the parcel for today's round.                                                               |
-| A parcel is delivered        | The carrier reports the parcel delivered (not for a parcel already delivered when added).                   |
-| A parcel needs you           | The parcel waits at a pickup point or a locker, or has a problem (failed delivery, customs, delay, return). |
+| Trigger                        | When                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A parcel is shipped            | The carrier has the parcel: it goes from announced to in transit. Not for a parcel already on its way when added (often Amazon).           |
+| A parcel is out for delivery   | The courier has the parcel for today's round.                                                                                              |
+| A delivery is expected today   | The carrier plans to deliver an announced or in-transit parcel today. Once, from 7 am.                                                     |
+| A parcel is delivered          | The carrier reports the parcel delivered (not for a parcel already delivered when added).                                                  |
+| A parcel needs you             | The parcel waits at a pickup point or a locker, or has a problem (failed delivery, customs, delay, return).                                |
+| A parcel waits to be picked up | The parcel has been at a pickup point or a locker for 3, then 5, then 7 days.                                                              |
+| A parcel no longer moves       | No new event for 5 days on an announced or in-transit parcel. Once per event.                                                              |
+| A key or a quota is in trouble | 17TRACK or DHL refuses the key, a quota is reached, fewer than 10 17TRACK registrations are left, or the DHL readings of the day are used. |
 
-The triggers fire for every parcel. "A parcel needs you" can be limited to one reason: "To pick up" or "Problem".
+Each parcel trigger can be limited to one or more **carriers**: the one chosen for the parcel, otherwise the one
+17TRACK recognized; "Others" covers those not in the list. "A parcel needs you" can also be limited to a reason ("To
+pick up" or "Problem"), and "A parcel waits to be picked up" to 3, 5 or 7 days. A filter left empty lets everything
+through.
+
 The information passed to the scene actions: parcel name, number, carrier, status, last event, place and tracking
-page (and the reason).
+page. "A parcel needs you" adds the reason in words ("To pick up" or "Problem") and its code; "A parcel waits to be
+picked up" and "A parcel no longer moves" add the number of days. "A key or a quota is in trouble" can be limited to
+a source and to problems; it passes the source, the problem and a message that explains it.
 
 The 1.0 versions also offered a "Parcel" filter, which listed the devices of the parcels: it went away with them, and
 a scene that used it now fires for every parcel.
 
-A trigger fires once per status change: a restart of Gladys or of the integration does not fire it again.
+A parcel trigger fires once per status change, and each reminder once: a restart of Gladys or of the integration does
+not fire them again.
 
 ## Scene actions
 
 - **Track a parcel**: adds a parcel. The number field also takes a whole text, such as the subject of an order
-  confirmation mail: the first tracking number in it is used. Results: number, name, status, carrier, and "New
-  parcel" (1 or 0).
+  confirmation mail: the first tracking number in it is used. The carrier and the delivery postal code are optional
+  and checked as in the widget: without a carrier, it is recognized from the number; Mondial Relay needs the postal
+  code. Results: number, name, status, carrier, and "New parcel" (1 or 0).
 - **Stop tracking a parcel**: by its name or number. Result "Removed": 1, or 0 when no parcel matches.
 - **Read my parcels**: a sentence such as "You have 2 parcels on the way: Shoes, out for delivery today; Book,
   waiting to be picked up.", and the numbers of parcels on the way, out for delivery, to pick up, with a problem and
@@ -165,12 +179,15 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
 
 - **The courier is coming**: trigger "A parcel is out for delivery", action "Send a message": "The parcel {parcel
   name} arrives today ({carrier})". Add a presence condition to warn only when nobody is home.
-- **Remember the pickup point**: trigger "A parcel needs you", reason "To pick up", then a message "{parcel name} is
-  waiting for you: {last event}".
+- **Remember the pickup point**: trigger "A parcel waits to be picked up", 5 days, then a message "{parcel name} has
+  been waiting for {days waiting} days: {place of the last event}".
+- **Chase the seller**: trigger "A parcel no longer moves", then a message "{parcel name} has not moved for {days
+  without news} days".
 - **Morning summary**: time trigger at 8 am, action "Read my parcels", then "Continue only if" parcels on the way
   > 0, and a voice announcement of the sentence.
 - **Automatic tracking from your mails**: with a mail integration, pass the subject of the shipping mail to the
   "Track a parcel" action.
+- **A key to renew**: trigger "A key or a quota is in trouble", then a message with its {message}.
 
 ## Troubleshooting
 
@@ -204,6 +221,7 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
 - The texts of the events stay in the carrier's language.
 - The triggers follow the reading pace and that of 17TRACK: "out for delivery" can come several hours after the
   courier took the parcel.
+- "A delivery is expected today" depends on the date the carrier gives: not every carrier gives one.
 - 10 parcels tracked at most. An update from 1.0 archives the parcels beyond 10 (the delivered ones, then the
   oldest): adding the number again brings one back with its history.
 - UPS, FedEx and USPS have official APIs too, but they need a business account and OAuth authentication: those

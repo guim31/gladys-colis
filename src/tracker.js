@@ -22,13 +22,19 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
-import { CARRIERS, isCarrier, normalizePostalCode } from './carriers.js';
+import {
+  CARRIERS,
+  carrierKeyOfCode,
+  isCarrier,
+  normalizePostalCode,
+  OTHER_CARRIER,
+} from './carriers.js';
 import { buildDevice, deviceIds, MAX_PARCELS } from './device.js';
 import * as dhl from './dhl.js';
 import { cleanText, ERROR_KINDS, SourceError } from './errors.js';
 import { extractNumber, looksLikeDhl, normalizeNumber } from './numbers.js';
 import * as seventeen from './seventeentrack.js';
-import { DISPLAY_ORDER, FINAL_STATUSES, STATUSES, TRIGGERS } from './status.js';
+import { DISPLAY_ORDER, FINAL_STATUSES, OTHER_TRIGGERS, STATUSES, TRIGGERS } from './status.js';
 import {
   CONNECTION,
   editLabel,
@@ -37,6 +43,7 @@ import {
   PHRASES,
   pick,
   SENTENCES,
+  SOURCE_PROBLEMS,
   STATUS_LABELS,
 } from './texts.js';
 
@@ -69,6 +76,21 @@ export const DHL_CHECK_NUMBER = '0000000000';
 const MIN = 60_000;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
+
+// Scene reminders: a parcel waiting at a pickup point for 3, 5 then 7 days; a
+// parcel announced or in transit without a new event for 5 days; a delivery
+// expected today, said from 7 am (local time, the TZ of Gladys); 17TRACK
+// registrations running low below 10.
+export const PICKUP_REMINDER_DAYS = [3, 5, 7];
+export const STALLED_DAYS = 5;
+const STALL_STATUSES = new Set(['info_received', 'in_transit']);
+// "Due today" for a parcel still on its way; out for delivery or at a pickup
+// point, its own trigger has said more.
+const ON_THE_WAY = STALL_STATUSES;
+export const DUE_TODAY_HOUR = 7;
+export const QUOTA_LOW = 10;
+// Not moving yet: leaving one of these for "in transit" is the departure.
+const NOT_MOVING = new Set(['pending', 'not_found', 'info_received']);
 
 // Minutes between two readings of a parcel, by status (null: never again).
 export const READ_INTERVALS = {
@@ -109,6 +131,12 @@ const utcDay = (time) => new Date(time).toISOString().slice(0, 10);
 // The postal code 17TRACK gets: only for a chosen carrier that takes one, it
 // has no use for it in automatic detection or for the others.
 const paramOf = (carrierKey, postalCode) => (CARRIERS[carrierKey]?.postalCode ? postalCode : null);
+const pad = (value) => String(value).padStart(2, '0');
+/** The day of a time in the time zone of Gladys (TZ), YYYY-MM-DD. */
+const localDay = (time) => {
+  const date = new Date(time);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
 
 const restoreEvent = (event) =>
   event && typeof event.text === 'string' && event.text
@@ -124,11 +152,14 @@ export function restore(saved, number, now = Date.now()) {
   const events = (Array.isArray(saved.events) ? saved.events : [])
     .map(restoreEvent)
     .filter(Boolean);
+  const status = STATUSES.includes(saved.status) ? saved.status : 'pending';
+  const lastEvent = restoreEvent(saved.lastEvent) ?? events[0] ?? null;
+  const eventTime = Date.parse(lastEvent?.date ?? '');
   return {
     number,
     name: cleanName(saved.name) || number,
     addedAt: finite(saved.addedAt) ?? now,
-    status: STATUSES.includes(saved.status) ? saved.status : 'pending',
+    status,
     source: Object.values(SOURCES).includes(saved.source) ? saved.source : null,
     carrier: cleanText(saved.carrier, 60) || null,
     detail: cleanText(saved.detail, 60),
@@ -142,17 +173,33 @@ export function restore(saved, number, now = Date.now()) {
     checkedAt: finite(saved.checkedAt),
     deliveredAt: finite(saved.deliveredAt),
     events: events.slice(0, MAX_EVENTS),
-    lastEvent: restoreEvent(saved.lastEvent) ?? events[0] ?? null,
+    lastEvent,
     estimatedDate: isDate(saved.estimatedDate) ? saved.estimatedDate : null,
     url: typeof saved.url === 'string' && saved.url.startsWith('https://') ? saved.url : null,
     // What the user told when adding it: the carrier (CARRIERS key) and the
     // destination postal code, sent to 17TRACK at registration.
     carrierKey: isCarrier(saved.carrierKey) ? saved.carrierKey : null,
     postalCode: normalizePostalCode(saved.postalCode),
+    // 17TRACK's carrier code, for the triggers' carrier filter.
+    carrierCode: Number.isInteger(saved.carrierCode) ? saved.carrierCode : null,
+    // Reminders already given, so that a restart gives none again: the days
+    // at a pickup point (since when, last reminder), the event of a stalled
+    // parcel, the day a delivery was said expected.
+    pickupSince:
+      finite(saved.pickupSince) ??
+      (status === 'awaiting_pickup' && Number.isFinite(eventTime) ? eventTime : null),
+    pickupReminded: finite(saved.pickupReminded) ?? 0,
+    stalledEvent: isDate(saved.stalledEvent) ? saved.stalledEvent : null,
+    dueDay: typeof saved.dueDay === 'string' ? saved.dueDay : null,
   };
 }
 
-const newSourceState = () => ({ keyRejected: false, pauseUntil: 0, problem: null });
+const newSourceState = () => ({
+  keyRejected: false,
+  pauseUntil: 0,
+  problem: null,
+  quotaLow: false,
+});
 
 export class Tracker {
   /**
@@ -309,8 +356,12 @@ export class Tracker {
     const state = this.sources[source];
     const now = this.now();
     if (err.kind === ERROR_KINDS.INVALID_KEY) {
+      const known = state.problem === 'invalid_key';
       state.keyRejected = true;
       state.problem = 'invalid_key';
+      if (!known) {
+        await this.fireSourceProblem(source, 'invalid_key');
+      }
       this.refreshWidget();
       logger.warn(`${err.message}: no ${SOURCE_NAMES[source]} reading until the key changes`);
       await this.updateConnection();
@@ -325,17 +376,21 @@ export class Tracker {
     }
     state.problem = kind;
     this.refreshWidget();
+    if (quota) {
+      await this.fireSourceProblem(source, 'quota');
+    }
     const minutes = Math.round((state.pauseUntil - now) / MIN);
     logger.warn(`${err.message}: readings paused for ${minutes} min`);
   }
 
   /** The DHL allowance of the day is spent: logged once a day. */
-  dhlBudgetReached() {
+  async dhlBudgetReached() {
     const state = this.sources.dhl;
     if (state.problem !== 'budget') {
       state.problem = 'budget';
       this.refreshWidget();
       logger.warn(`DHL: ${DHL_DAILY_BUDGET} requests used today, DHL readings resume tomorrow`);
+      await this.fireSourceProblem(SOURCES.DHL, 'budget');
     }
   }
 
@@ -406,6 +461,7 @@ export class Tracker {
         await this.readParcels(due, outcome);
       }
       changed = changed || outcome.changed;
+      await this.remind(this.now());
       logger.debug(`Reading cycle: ${outcome.read} parcel(s) read, ${this.parcels.size} tracked`);
       this.save();
       if (changed) {
@@ -446,7 +502,7 @@ export class Tracker {
           (looksLikeDhl(parcel.number) || !this.keyOf(SOURCES.SEVENTEEN)));
       if (wantsDhl && this.usable(SOURCES.DHL)) {
         if (!this.dhlBudgetLeft()) {
-          this.dhlBudgetReached();
+          await this.dhlBudgetReached();
         } else if ((await this.readDhl(parcel, outcome)) !== false) {
           continue; // read by DHL, or DHL failed: the parcel waits
         }
@@ -527,6 +583,7 @@ export class Tracker {
           !parcel.registered &&
           (parcel.registerFailedAt === null || now - parcel.registerFailedAt >= REGISTER_RETRY_MS),
       );
+      let newlyRegistered = 0;
       for (let i = 0; i < toRegister.length; i += seventeen.MAX_BATCH) {
         const batch = toRegister.slice(i, i + seventeen.MAX_BATCH);
         await this.pace(SOURCES.SEVENTEEN);
@@ -552,6 +609,7 @@ export class Tracker {
               source: SOURCES.SEVENTEEN,
             });
             if (accepted.has(parcel.number)) {
+              newlyRegistered += 1;
               logger.debug(`${parcel.name}: registered on 17TRACK`);
             } else if (parcel.carrierKey) {
               await this.forceCarrier(parcel);
@@ -569,6 +627,9 @@ export class Tracker {
             logger.debug(`${parcel.name}: 17TRACK registration refused (code ${code})`);
           }
         }
+      }
+      if (newlyRegistered > 0) {
+        await this.checkQuotaLow();
       }
       const registered = parcels.filter(
         (parcel) => parcel.registered && this.parcels.get(parcel.number) === parcel,
@@ -662,7 +723,15 @@ export class Tracker {
       lastEvent,
       estimatedDate: shipment.estimatedDate ?? (status === before ? parcel.estimatedDate : null),
       url: shipment.url ?? parcel.url,
+      carrierCode: shipment.carrierCode ?? parcel.carrierCode,
     });
+    if (status !== before) {
+      // The days at a pickup point count from the carrier's event, when dated.
+      const since = Date.parse(lastEvent?.date ?? '');
+      parcel.pickupSince =
+        status === 'awaiting_pickup' ? (Number.isFinite(since) ? Math.min(since, now) : now) : null;
+      parcel.pickupReminded = 0;
+    }
     if (FINAL_STATUSES.has(status) && parcel.deliveredAt === null) {
       // The days kept count from the delivery itself, when the carrier dates it.
       const delivered = Date.parse(lastEvent?.date ?? '');
@@ -683,10 +752,90 @@ export class Tracker {
     ) {
       await this.fire(trigger, parcel);
     }
+    if (status === 'in_transit' && NOT_MOVING.has(before) && this.leftAfterAdding(parcel, before)) {
+      await this.fire({ key: OTHER_TRIGGERS.shipped }, parcel);
+    }
     return changed;
   }
 
-  async fire(trigger, parcel) {
+  /**
+   * The departure is news when the parcel was seen announced, or when the
+   * carrier dates it after the parcel was added: a number given at shipping
+   * (Amazon) is already on its way, like a parcel added delivered.
+   */
+  leftAfterAdding(parcel, before) {
+    const moved = Date.parse(parcel.lastEvent?.date ?? '');
+    return before === 'info_received' || (Number.isFinite(moved) && moved > parcel.addedAt);
+  }
+
+  /** The reminders of the cycle: days at a pickup point, a stall, a delivery due today. */
+  async remind(now) {
+    const today = localDay(now);
+    const morning = new Date(now).getHours() >= DUE_TODAY_HOUR;
+    for (const parcel of [...this.parcels.values()]) {
+      if (parcel.status === 'awaiting_pickup' && parcel.pickupSince !== null) {
+        const days = Math.floor((now - parcel.pickupSince) / DAY);
+        const reached = PICKUP_REMINDER_DAYS.filter((step) => step <= days).at(-1);
+        if (reached !== undefined && reached > parcel.pickupReminded) {
+          parcel.pickupReminded = reached;
+          await this.fire({ key: OTHER_TRIGGERS.waitingPickup }, parcel, { days: reached });
+        }
+      }
+      const eventDate = parcel.lastEvent?.date;
+      if (STALL_STATUSES.has(parcel.status) && eventDate && parcel.stalledEvent !== eventDate) {
+        const age = now - Date.parse(eventDate);
+        if (age >= STALLED_DAYS * DAY) {
+          parcel.stalledEvent = eventDate;
+          await this.fire({ key: OTHER_TRIGGERS.stalled }, parcel, { days: Math.floor(age / DAY) });
+        }
+      }
+      if (
+        morning &&
+        ON_THE_WAY.has(parcel.status) &&
+        parcel.estimatedDate &&
+        parcel.dueDay !== today &&
+        localDay(Date.parse(parcel.estimatedDate)) === today
+      ) {
+        parcel.dueDay = today;
+        await this.fire({ key: OTHER_TRIGGERS.dueToday }, parcel);
+      }
+    }
+  }
+
+  /** 17TRACK registrations running low: said once, until they go up again. */
+  async checkQuotaLow() {
+    const quota = await this.seventeenQuota();
+    if (!quota) {
+      return;
+    }
+    const state = this.sources[SOURCES.SEVENTEEN];
+    if (quota.remaining >= QUOTA_LOW) {
+      state.quotaLow = false;
+    } else if (!state.quotaLow) {
+      state.quotaLow = true;
+      await this.fireSourceProblem(SOURCES.SEVENTEEN, 'quota_low', quota);
+    }
+  }
+
+  /** The carrier filter of the triggers: the user's choice, else 17TRACK's or DHL's. */
+  carrierFilterOf(parcel) {
+    if (parcel.carrierKey) {
+      return parcel.carrierKey;
+    }
+    const known = carrierKeyOfCode(parcel.carrierCode);
+    if (known) {
+      return known;
+    }
+    if (parcel.source === SOURCES.DHL && /DHL Express/i.test(parcel.carrier ?? '')) {
+      return 'dhl_express';
+    }
+    if (parcel.source === SOURCES.DHL && /DHL Paket/i.test(parcel.carrier ?? '')) {
+      return 'dhl_paket';
+    }
+    return OTHER_CARRIER;
+  }
+
+  async fire(trigger, parcel, extra = {}) {
     const language = this.config.language;
     const data = {
       name: parcel.name,
@@ -696,15 +845,43 @@ export class Tracker {
       event: parcel.lastEvent?.text ?? '',
       location: parcel.lastEvent?.location ?? '',
       url: this.urlOf(parcel),
+      carrier_key: this.carrierFilterOf(parcel),
+      ...extra,
     };
     if (trigger.reason) {
+      // The code for the filter and the conditions, the words for a message.
       data.reason = trigger.reason;
+      data.reason_text = pick(STATUS_LABELS, language)[trigger.reason];
     }
+    await this.publishSceneEvent(trigger.key, data, parcel.name);
+  }
+
+  /** A source in trouble: a refused key, a quota reached or low, DHL's day used. */
+  async fireSourceProblem(source, problem, quota = null) {
+    const language = this.config.language;
+    const name = SOURCE_NAMES[source];
+    await this.publishSceneEvent(
+      OTHER_TRIGGERS.sourceProblem,
+      {
+        source,
+        problem,
+        source_name: name,
+        problem_text: pick(SOURCE_PROBLEMS, language)[problem],
+        message:
+          problem === 'quota_low'
+            ? pick(MESSAGES, language).quota(quota)
+            : pick(ERRORS, language)[problem]({ source: name }),
+      },
+      name,
+    );
+  }
+
+  async publishSceneEvent(key, data, about) {
     try {
-      await this.gladys.publishSceneEvent(trigger.key, data);
-      logger.debug(`Scene trigger ${trigger.key} fired for ${parcel.name}`);
+      await this.gladys.publishSceneEvent(key, data);
+      logger.debug(`Scene trigger ${key} fired for ${about}`);
     } catch (err) {
-      logger.warn(`Scene trigger ${trigger.key} refused: ${err.message}`);
+      logger.warn(`Scene trigger ${key} refused: ${err.message}`);
     }
   }
 
@@ -1099,7 +1276,12 @@ export class Tracker {
   }
 
   /** The widget's "Add" form: number, postal code, carrier, name. */
-  async addFromWidget(values = {}) {
+  /**
+   * The carrier and postal code of a form (widget or scene action): a carrier
+   * of the list or null (automatic detection), a valid postal code or null;
+   * Mondial Relay without its postal code is refused.
+   */
+  formCarrier(values = {}) {
     const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
     const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
     const postalCode = normalizePostalCode(rawPostal);
@@ -1111,6 +1293,11 @@ export class Tracker {
       const { name } = CARRIERS[carrierKey];
       throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
     }
+    return { carrierKey, postalCode };
+  }
+
+  async addFromWidget(values = {}) {
+    const { carrierKey, postalCode } = this.formCarrier(values);
     // "Add" only adds: a parcel already tracked is changed with "Edit".
     const existing = this.parcels.get(normalizeNumber(values.number));
     if (existing) {
@@ -1179,17 +1366,7 @@ export class Tracker {
     if (values.remove === true) {
       return this.removeFromWidget({ parcel: parcel.number });
     }
-    const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
-    const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
-    const postalCode = normalizePostalCode(rawPostal);
-    if (rawPostal && !postalCode) {
-      const value = cleanText(rawPostal, 12);
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
-    }
-    if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
-      const { name } = CARRIERS[carrierKey];
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
-    }
+    const { carrierKey, postalCode } = this.formCarrier(values);
     const name = cleanName(values.name) || parcel.name;
     const renamed = name !== parcel.name;
     if (renamed) {
