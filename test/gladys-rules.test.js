@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { LANGUAGES } from '../src/config.js';
+import { MAX_PARCELS } from '../src/device.js';
 import { createWorld, NUMBERS, track } from './helpers/world.js';
 
 const table = JSON.parse(
@@ -29,7 +30,7 @@ for (const language of LANGUAGES) {
     }
     await world.fake.scanRequest();
     const devices = world.fake.discoveredDevices;
-    assert.equal(devices.length, Object.values(NUMBERS).length);
+    assert.equal(devices.length, Math.min(Object.values(NUMBERS).length, MAX_PARCELS));
     assert.ok(devices.every((device) => device.features.length === 6));
     // Delivered parcels (still listed) and parcels with or without a carrier.
     assert.ok(devices.some((device) => device.model === undefined));

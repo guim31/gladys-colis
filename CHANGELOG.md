@@ -10,6 +10,19 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers
+  first) and name. The postal code and carrier are sent to 17TRACK, which needs them for Mondial Relay.
+- "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name.
+- The widget shows the carrier next to each parcel.
+
+### Changed
+
+- 10 parcels tracked at most (the oldest delivered one makes room); the widget lists "to pick up" first, then
+  problems, out for delivery, in transit, announced and delivered, and sums up the parcels it cannot show.
+- Gladys 5.2.0 or later (widget forms).
+
 ## [1.0.1] - 2026-10-15
 
 ### Added

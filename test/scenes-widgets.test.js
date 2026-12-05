@@ -7,7 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { MAX_ITEMS } from '../src/widgets.js';
+import { MAX_PARCELS } from '../src/device.js';
+import { ADD_ACTION, EDIT_ACTION, MAX_ITEMS } from '../src/widgets.js';
 import { after, createWorld, NUMBERS, track } from './helpers/world.js';
 
 const LANGS = ['en', 'fr', 'de', 'es'];
@@ -60,7 +61,7 @@ test('read_parcels: a sentence and the counts', async (t) => {
   await track(w, NUMBERS.delivered, 'Lampe');
   const ack = await w.fake.sceneAction('read_parcels', {});
   assert.deepEqual(ack.data.outputs, {
-    text: "Vous avez 2 colis en cours : Chaussures, en cours de livraison aujourd'hui ; Livre, à retirer.",
+    text: "Vous avez 2 colis en cours : Livre, à retirer ; Chaussures, en cours de livraison aujourd'hui.",
     in_progress: 2,
     out_for_delivery: 1,
     awaiting_pickup: 1,
@@ -81,7 +82,7 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
     const [list] = content.components;
     assert.deepEqual(
       list.items.map((item) => item.title),
-      ['Shoes', 'Lamp', 'Book'],
+      ['Shoes · DHL Paket', 'Lamp · La Poste', 'Book · USPS'],
     );
     assert.ok(list.items.every((item) => item.links[0].url.startsWith('https://')));
   }
@@ -98,9 +99,10 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
 
 test('the widget: empty list, too many parcels, a source problem', async (t) => {
   const w = await world(t, { config: { dhl_key: 'refused' } });
-  const empty = (await w.fake.widgetGet('parcels', { language: 'de' })).data.content;
-  assert.match(empty.components[0].text, /Keine Sendung verfolgt/);
-  for (let i = 0; i < MAX_ITEMS + 2; i += 1) {
+  const empty = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  assert.match(empty.components[0].text, /Aucun colis suivi/);
+  assert.equal(empty.components.at(-1).action.key, ADD_ACTION);
+  for (let i = 0; i < MAX_PARCELS - 1; i += 1) {
     w.api.seventeen.answers[`RR00000000${i}CN`] = 'in-transit';
     await track(w, `RR00000000${i}CN`);
   }
@@ -109,8 +111,46 @@ test('the widget: empty list, too many parcels, a source problem', async (t) => 
   assert.doesNotThrow(() => validateWidgetContent(content));
   assert.equal(content.components[0].items.length, MAX_ITEMS);
   assert.deepEqual(
-    content.components.slice(1).map((c) => c.text),
-    ['+ 3 more parcels', 'DHL refuses the API key: check it in the configuration.'],
+    content.components.slice(1, 3).map((c) => c.text),
+    [
+      '2 colis non affichés : 1 en transit, 1 pas encore lu.',
+      'DHL refuses the API key: check it in the configuration.',
+    ],
+  );
+  assert.equal(content.components.at(-1).type, 'button');
+});
+
+test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with the carrier', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const add = (values) => w.fake.widgetAction('parcels', ADD_ACTION, {}, { values });
+  const content = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  assert.doesNotThrow(() => validateWidgetContent(content));
+  const { fields } = content.components.at(-1).action;
+  assert.deepEqual(
+    fields.map((field) => field.key),
+    ['number', 'postal_code', 'carrier', 'name'],
+  );
+  assert.deepEqual(
+    fields[2].options.slice(0, 5).map((option) => option.value),
+    ['auto', 'vinted_go', 'relais_colis', 'colis_prive', 'mondial_relay'],
+  );
+  const refused = await add({ number: '48213067', carrier: 'mondial_relay' });
+  assert.match(JSON.stringify(refused.data), /Mondial Relay demande le code postal/);
+  const ack = await add({
+    number: '48213067',
+    postal_code: '31000',
+    carrier: 'mondial_relay',
+    name: 'Commande',
+  });
+  assert.match(JSON.stringify(ack.data), /Commande ajouté/);
+  const register = w.api.requests.find(
+    (r) => r.endpoint === 'register' && r.numbers.includes('48213067'),
+  );
+  assert.deepEqual(register.body, [{ number: '48213067', carrier: 100304, param: '31000' }]);
+  const list = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  assert.equal(
+    list.components[0].items[0].links[0].url,
+    'https://www.mondialrelay.fr/suivi-de-colis/?numeroExpedition=48213067&codePostal=31000',
   );
 });
 
@@ -124,4 +164,28 @@ test('the widget is refreshed when a parcel changes', async (t) => {
   await after(w, 60 * 60_000);
   await new Promise((resolve) => setImmediate(resolve));
   assert.ok(w.fake.widgetRefreshes.length > before);
+});
+
+test('Add only adds; Edit renames or changes the carrier of a chosen parcel', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const act = (key, values) => w.fake.widgetAction('parcels', key, {}, { values });
+  await act(ADD_ACTION, { number: '48213067', postal_code: '31000', carrier: 'mondial_relay' });
+  const twice = await act(ADD_ACTION, { number: '48213067', name: 'Autre' });
+  assert.match(JSON.stringify(twice.data), /déjà suivi : utilisez « Modifier »/);
+  const content = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  assert.doesNotThrow(() => validateWidgetContent(content));
+  assert.equal(content.components[0].items[0].title, '48213067 · Mondial Relay');
+  const editForm = content.components.at(-1).action;
+  assert.equal(editForm.key, EDIT_ACTION);
+  assert.deepEqual(editForm.fields[0].options[0].value, '48213067');
+  const nothing = await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep' });
+  assert.match(JSON.stringify(nothing.data), /Rien à modifier/);
+  const renamed = await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep', name: 'Lampe' });
+  assert.match(JSON.stringify(renamed.data), /Lampe modifié/);
+  const registers = () => w.api.requests.filter((r) => r.endpoint === 'register').length;
+  const before = registers();
+  await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep', postal_code: '75011' });
+  assert.equal(registers(), before + 1); // registered again with the new postal code
+  const list = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+  assert.equal(list.components[0].items[0].title, 'Lampe · Mondial Relay');
 });

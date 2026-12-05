@@ -118,7 +118,13 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
       const endpoint = parsed.pathname.split('/').pop();
       const body = JSON.parse(options.body ?? 'null');
       const numbers = Array.isArray(body) ? body.map((entry) => entry.number) : [];
-      api.requests.push({ host: 'api.17track.net', endpoint, numbers, headers: options.headers });
+      api.requests.push({
+        host: 'api.17track.net',
+        endpoint,
+        numbers,
+        body,
+        headers: options.headers,
+      });
       const s = api.seventeen;
       if (s.failAll) {
         return reply(s.failAll.status, s.failAll.body, s.failAll.headers);

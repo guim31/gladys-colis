@@ -63,7 +63,7 @@ export const STATUS_LABELS = {
   fr: {
     pending: 'Pas encore lu',
     not_found: 'Pas encore connu',
-    info_received: 'Enregistré',
+    info_received: 'Annoncé',
     in_transit: 'En transit',
     out_for_delivery: 'En livraison',
     awaiting_pickup: 'À retirer',

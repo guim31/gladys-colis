@@ -166,10 +166,25 @@ const rejectedOf = (data) =>
  * Registers numbers (spends one quota unit per number accepted).
  * @returns {Promise<{ accepted: Map<string, number|null>, rejected: Map<string, number> }>}
  */
+// `numbers`: tracking numbers, or `{ number, carrier, param }` when the user
+// chose the carrier (a 17TRACK code) or gave the destination postal code,
+// which some carriers need (`param` in v2.2, Mondial Relay among them).
 export async function register(numbers, options) {
   const data = await call(
     'register',
-    numbers.map((number) => ({ number })),
+    numbers.map((entry) => {
+      if (typeof entry === 'string') {
+        return { number: entry };
+      }
+      const item = { number: entry.number };
+      if (Number.isInteger(entry.carrier)) {
+        item.carrier = entry.carrier;
+      }
+      if (entry.param) {
+        item.param = entry.param;
+      }
+      return item;
+    }),
     options,
   );
   const accepted = new Map(

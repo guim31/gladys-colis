@@ -12,7 +12,149 @@
 
 import { WIDGET_COLORS } from '@gladysassistant/integration-sdk';
 import { ERRORS, pick, STATUS_LABELS, WIDGET_TEXT, CONNECTION } from './texts.js';
-import { WIDGET_KEY } from './tracker.js';
+import { AUTO, CARRIERS, carrierKeys } from './carriers.js';
+import { DISPLAY_ORDER } from './status.js';
+import { frOnly, WIDGET_KEY } from './tracker.js';
+
+export const ADD_ACTION = 'add_parcel';
+export const EDIT_ACTION = 'edit_parcel';
+const KEEP = 'keep';
+
+// "2 colis non affichés : 1 en transit, 1 livré." (French only for now)
+const HIDDEN_PHRASES = {
+  awaiting_pickup: ['à retirer', 'à retirer'],
+  problem: ['avec un problème', 'avec un problème'],
+  out_for_delivery: ['en livraison', 'en livraison'],
+  in_transit: ['en transit', 'en transit'],
+  info_received: ['annoncé', 'annoncés'],
+  not_found: ['pas encore connu', 'pas encore connus'],
+  pending: ['pas encore lu', 'pas encore lus'],
+  delivered: ['livré', 'livrés'],
+};
+
+export function hiddenSummary(parcels) {
+  const parts = DISPLAY_ORDER.map((status) => {
+    const count = parcels.filter((parcel) => parcel.status === status).length;
+    return count === 0 ? null : `${count} ${HIDDEN_PHRASES[status][count > 1 ? 1 : 0]}`;
+  }).filter(Boolean);
+  const total = parcels.length;
+  return `${total} colis non affiché${total > 1 ? 's' : ''} : ${parts.join(', ')}.`;
+}
+
+/** The carrier the list shows next to the parcel: 17TRACK's, else the user's. */
+const carrierOf = (parcel) => parcel.carrier ?? CARRIERS[parcel.carrierKey]?.name ?? null;
+
+/** The "Edit" button: a parcel to choose, then what changes (empty = kept). */
+export function editButton(parcels, language) {
+  return {
+    type: 'button',
+    label: frOnly('Modifier'),
+    icon: 'edit-2',
+    action: {
+      key: EDIT_ACTION,
+      fields: [
+        {
+          key: 'parcel',
+          type: 'select',
+          required: true,
+          default: parcels[0].number,
+          label: frOnly('Colis'),
+          options: parcels.map((parcel) => ({
+            value: parcel.number,
+            label: frOnly(
+              truncate(
+                parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
+                40,
+              ),
+            ),
+          })),
+        },
+        {
+          key: 'postal_code',
+          type: 'string',
+          required: false,
+          label: frOnly('Nouveau code postal de livraison'),
+          description: frOnly('Vide : inchangé.'),
+          placeholder: frOnly('ex. 31000'),
+        },
+        {
+          key: 'carrier',
+          type: 'select',
+          required: false,
+          default: KEEP,
+          label: frOnly('Transporteur'),
+          options: [
+            { value: KEEP, label: frOnly('Inchangé') },
+            ...carrierKeys(language).map((key) => ({
+              value: key,
+              label: frOnly(CARRIERS[key].name),
+            })),
+          ],
+        },
+        {
+          key: 'name',
+          type: 'string',
+          required: false,
+          label: frOnly('Nouveau nom'),
+          description: frOnly('Vide : inchangé.'),
+          placeholder: frOnly('ex. Chaussures de course'),
+        },
+      ],
+    },
+  };
+}
+
+/** The "Add" button and its form (Gladys 5.2+): number, postal code, carrier, name. */
+export function addButton(language) {
+  return {
+    type: 'button',
+    label: frOnly('Ajouter'),
+    icon: 'plus',
+    action: {
+      key: ADD_ACTION,
+      fields: [
+        {
+          key: 'number',
+          type: 'string',
+          required: true,
+          label: frOnly('Numéro de suivi'),
+          placeholder: frOnly('ex. 48213067'),
+        },
+        {
+          key: 'postal_code',
+          type: 'string',
+          required: false,
+          label: frOnly('Code postal de livraison'),
+          description: frOnly(
+            'Obligatoire pour Mondial Relay, utile pour GLS, DPD et Colis Privé.',
+          ),
+          placeholder: frOnly('ex. 31000'),
+        },
+        {
+          key: 'carrier',
+          type: 'select',
+          required: false,
+          default: AUTO,
+          label: frOnly('Transporteur'),
+          options: [
+            { value: AUTO, label: frOnly('Détection automatique') },
+            ...carrierKeys(language).map((key) => ({
+              value: key,
+              label: frOnly(CARRIERS[key].name),
+            })),
+          ],
+        },
+        {
+          key: 'name',
+          type: 'string',
+          required: false,
+          label: frOnly('Nom (facultatif)'),
+          placeholder: frOnly('ex. Chaussures de course'),
+        },
+      ],
+    },
+  };
+}
 
 export const MAX_ITEMS = 8;
 export const TTL_SECONDS = 300;
@@ -45,7 +187,8 @@ export function formatDate(iso, language, withTime = false) {
 }
 
 function description(parcel, language) {
-  const carrier = parcel.carrier ? `${parcel.carrier} · ` : '';
+  const carrierName = carrierOf(parcel);
+  const carrier = carrierName ? `${carrierName} · ` : '';
   const lines = [`${carrier}${pick(WIDGET_TEXT.number, language)} ${parcel.number}`];
   if (parcel.status === 'delivered' && parcel.lastEvent?.date) {
     lines.push(
@@ -72,7 +215,7 @@ function description(parcel, language) {
 export function cardOf(tracker, parcel, language) {
   const labels = pick(STATUS_LABELS, language);
   const item = {
-    title: truncate(parcel.name, 60),
+    title: truncate(carrierOf(parcel) ? `${parcel.name} · ${carrierOf(parcel)}` : parcel.name, 60),
     badge: { text: labels[parcel.status] ?? labels.in_transit, color: BADGE_COLORS[parcel.status] },
     description: description(parcel, language),
     links: [{ url: tracker.urlOf(parcel), label: pick(WIDGET_TEXT.link, language) }],
@@ -106,12 +249,18 @@ export const WIDGETS = {
       const caption = problem
         ? [{ type: 'text', variant: 'caption', text: truncate(problem, 160) }]
         : [];
+      const button = addButton(language);
       if (parcels.length === 0) {
         return {
           ttl_seconds: TTL_SECONDS,
           components: [
-            { type: 'text', variant: 'body', text: pick(WIDGET_TEXT.empty, language) },
+            {
+              type: 'text',
+              variant: 'body',
+              text: 'Aucun colis suivi. Ajoutez-en un avec le bouton « Ajouter ».',
+            },
             ...caption,
+            button,
           ],
         };
       }
@@ -123,14 +272,26 @@ export const WIDGETS = {
         },
       ];
       if (parcels.length > MAX_ITEMS) {
-        const text = pick(WIDGET_TEXT.more, language).replace(
-          '{count}',
-          parcels.length - MAX_ITEMS,
-        );
+        const text = truncate(hiddenSummary(parcels.slice(MAX_ITEMS)), 160);
         components.push({ type: 'text', variant: 'caption', text });
       }
-      components.push(...caption);
+      components.push(...caption, button, editButton(parcels.slice(0, 10), language));
       return { ttl_seconds: TTL_SECONDS, components };
+    },
+
+    async action(tracker, actionKey, { values } = {}) {
+      if (actionKey !== ADD_ACTION && actionKey !== EDIT_ACTION) {
+        return undefined;
+      }
+      if (!values) {
+        // A core older than 5.2 runs the button without its form.
+        return frOnly(
+          "Ce formulaire demande Gladys 5.2 ou plus : utilisez l'action « Suivre un colis ».",
+        );
+      }
+      return actionKey === ADD_ACTION
+        ? tracker.addFromWidget(values)
+        : tracker.editFromWidget(values);
     },
   },
 };
