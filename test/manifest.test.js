@@ -128,9 +128,7 @@ test('the scene triggers fired are the declared ones, with their filters and var
     for (const value of Object.values(event.data)) {
       assert.equal(typeof value, 'string');
     }
-    // The parcel filter is the external id of the parcel's device.
-    assert.ok(world.fake.discoveredDevices.some((d) => d.external_id === event.data.parcel));
-    const reason = field(trigger.fields, 'reason');
+    const reason = field(trigger.fields ?? [], 'reason');
     if (reason) {
       assert.ok(optionValues(reason).includes(event.data.reason));
     }
@@ -206,13 +204,14 @@ test('the catalog description holds 10 to 100 characters per language', () => {
   }
 });
 
-test('trigger filters: no secret, optional (a wildcard by default), devices as the parcel source', () => {
+test('trigger filters: no secret, optional (a wildcard by default), no device filter', () => {
   for (const trigger of manifest.scene_triggers) {
     for (const entry of trigger.fields ?? []) {
       assert.ok(['string', 'number', 'select', 'multi_select'].includes(entry.type), entry.key);
       assert.notEqual(entry.required, true, `${trigger.key}.${entry.key}`);
+      // One "Parcel tracking" device, no device per parcel: nothing to pick there.
+      assert.notEqual(entry.source, 'devices', `${trigger.key}.${entry.key}`);
     }
-    assert.equal(field(trigger.fields, 'parcel').source, 'devices');
   }
 });
 

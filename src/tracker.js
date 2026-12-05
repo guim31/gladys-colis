@@ -15,7 +15,7 @@
 // interval stretches when many DHL parcels share that allowance. 17TRACK: the
 // readings are free and batched (40 numbers per request); only the
 // registration of a new number spends quota, once per parcel.
-// The devices are published with should_poll: false (the 5.2 core never polls
+// The device is published with should_poll: false (the 5.2 core never polls
 // a device created without should_poll, GladysAssistant/Gladys#3198): this
 // timer is the only scheduler, onPoll only runs a cycle.
 // -----------------------------------------------------------------------------
@@ -23,7 +23,7 @@
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
 import { CARRIERS, isCarrier, normalizePostalCode } from './carriers.js';
-import { buildDevice, deviceIds, EMPTY, MAX_PARCELS } from './device.js';
+import { buildDevice, deviceIds, MAX_PARCELS } from './device.js';
 import * as dhl from './dhl.js';
 import { cleanText, ERROR_KINDS, SourceError } from './errors.js';
 import { extractNumber, looksLikeDhl, normalizeNumber } from './numbers.js';
@@ -664,10 +664,6 @@ export class Tracker {
       const delivered = Date.parse(lastEvent?.date ?? '');
       parcel.deliveredAt = Number.isFinite(delivered) ? Math.min(delivered, now) : now;
     }
-    if (carrierChanged) {
-      // The carrier is the model of the device in the Discover tab.
-      await this.publishDevices();
-    }
     if (changed) {
       logger.debug(`${parcel.name}: ${before} -> ${status} (${shipment.source})`);
     }
@@ -689,7 +685,6 @@ export class Tracker {
   async fire(trigger, parcel) {
     const language = this.config.language;
     const data = {
-      parcel: deviceIds(this.gladys, parcel.number).device,
       name: parcel.name,
       number: parcel.number,
       carrier: parcel.carrier ?? '',
@@ -740,10 +735,6 @@ export class Tracker {
       this.toArchive(parcel, now);
       changed = true;
     }
-    if (changed) {
-      // Fire and forget: the archived parcels leave the Discover tab.
-      this.publishDevices();
-    }
     return changed;
   }
 
@@ -757,12 +748,10 @@ export class Tracker {
 
   // --- Gladys ----------------------------------------------------------------
 
+  /** The "Parcel tracking" device, the same whatever the parcels: published at start. */
   async publishDevices() {
-    const devices = this.sortedParcels().map((parcel) =>
-      buildDevice(this.gladys, parcel, this.config.language),
-    );
     try {
-      await this.gladys.publishDiscoveredDevices(devices);
+      await this.gladys.publishDiscoveredDevices([buildDevice(this.gladys, this.config.language)]);
     } catch (err) {
       logger.warn(`Publishing the devices failed: ${err.message}`);
     }
@@ -772,42 +761,21 @@ export class Tracker {
     return new Set((this.gladys.devices ?? []).map((device) => device.external_id));
   }
 
-  formatDate(iso, withTime) {
-    const date = new Date(iso ?? '');
-    if (Number.isNaN(date.getTime())) {
-      return EMPTY;
-    }
-    const options = withTime
-      ? { dateStyle: 'medium', timeStyle: 'short' }
-      : { weekday: 'long', day: 'numeric', month: 'long' };
-    return new Intl.DateTimeFormat(this.config.language, options).format(date);
-  }
-
-  /** The six states of a parcel's device. */
-  statesOf(parcel) {
-    const ids = deviceIds(this.gladys, parcel.number);
-    const values = {
-      status: pick(STATUS_LABELS, this.config.language)[parcel.status],
-      event: parcel.lastEvent?.text || EMPTY,
-      location: parcel.lastEvent?.location || EMPTY,
-      event_date: this.formatDate(parcel.lastEvent?.date, true),
-      carrier: parcel.carrier || EMPTY,
-      eta: this.isDone(parcel) ? EMPTY : this.formatDate(parcel.estimatedDate, false),
-    };
-    return Object.entries(values).map(([key, text]) => ({
+  /** The four counters of the "Parcel tracking" device. */
+  summaryStates() {
+    const ids = deviceIds(this.gladys);
+    return Object.entries(this.counts()).map(([key, state]) => ({
       device_feature_external_id: ids[key],
-      text: text.slice(0, 250),
+      state,
     }));
   }
 
   async publishStates() {
-    const created = this.createdDevices();
-    const states = [...this.parcels.values()]
-      .filter((parcel) => created.has(deviceIds(this.gladys, parcel.number).device))
-      .flatMap((parcel) => this.statesOf(parcel));
-    if (states.length === 0) {
+    // The devices of the 1.0 versions (one per parcel) get no state any more.
+    if (!this.createdDevices().has(deviceIds(this.gladys).device)) {
       return;
     }
+    const states = this.summaryStates();
     try {
       await this.gladys.publishChangedStates(states, { heartbeat: HEARTBEAT_MS });
       if (this.publishFailed) {
@@ -825,10 +793,7 @@ export class Tracker {
   }
 
   async onDeviceCreated(device) {
-    const parcel = [...this.parcels.values()].find(
-      (entry) => deviceIds(this.gladys, entry.number).device === device?.external_id,
-    );
-    if (!parcel) {
+    if (device?.external_id !== deviceIds(this.gladys).device) {
       return;
     }
     // Gladys dropped the states sent before the device existed: all again.
@@ -912,6 +877,8 @@ export class Tracker {
       out_for_delivery: active.filter((p) => p.status === 'out_for_delivery').length,
       awaiting_pickup: active.filter((p) => p.status === 'awaiting_pickup').length,
       problems: active.filter((p) => p.status === 'problem').length,
+      // Delivered and still in the list (until archived): not "on the way".
+      delivered: [...this.parcels.values()].filter((p) => p.status === 'delivered').length,
     };
   }
 
@@ -989,7 +956,6 @@ export class Tracker {
     this.archive = this.archive.filter((entry) => entry.number !== number);
     this.parcels.set(number, parcel);
     logger.info(`Parcel ${parcel.name} added`);
-    await this.publishDevices();
     await this.runCycleNow({ only: new Set([number]) });
     await this.afterChange();
     return { parcel, isNew: true };
@@ -1205,7 +1171,12 @@ export class Tracker {
     if (this.editing?.number === values.parcel) {
       this.forgetEditing();
     }
-    return this.untrackAction({ parcel: values.parcel });
+    const parcel = await this.untrack(values.parcel);
+    if (!parcel) {
+      const value = cleanText(String(values.parcel ?? ''), 40);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].notTracked({ value })));
+    }
+    return inAllLanguages((l) => MESSAGES[l].removed({ name: parcel.name }));
   }
 
   forgetEditing() {
@@ -1244,7 +1215,6 @@ export class Tracker {
         logger.debug(`17TRACK kept ${parcel.name}: ${err.message}`);
       }
     }
-    await this.publishDevices();
     await this.afterChange();
     return parcel;
   }
@@ -1253,47 +1223,6 @@ export class Tracker {
     this.save();
     this.refreshWidget();
     await this.publishStates();
-  }
-
-  /** Configuration action "Track a parcel". */
-  async trackAction(fields = {}) {
-    const { parcel, isNew } = await this.track(fields.number, fields.name);
-    if (!isNew) {
-      if (cleanName(fields.name)) {
-        return inAllLanguages((l) => MESSAGES[l].renamed({ name: parcel.name }));
-      }
-      return inAllLanguages((l) =>
-        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
-      );
-    }
-    const hasKey = this.keyOf(SOURCES.DHL) || this.keyOf(SOURCES.SEVENTEEN);
-    const noSource =
-      hasKey &&
-      !this.keyOf(SOURCES.SEVENTEEN) &&
-      parcel.status === 'not_found' &&
-      !looksLikeDhl(parcel.number);
-    return inAllLanguages((l) => {
-      const parts = [
-        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
-      ];
-      if (!hasKey) {
-        parts.push(MESSAGES[l].noKey);
-      } else if (noSource) {
-        parts.push(MESSAGES[l].noSource);
-      }
-      parts.push(MESSAGES[l].addedCreate);
-      return parts.join(' ');
-    });
-  }
-
-  /** Configuration action "Stop tracking a parcel". */
-  async untrackAction(fields = {}) {
-    const parcel = await this.untrack(fields.parcel);
-    if (!parcel) {
-      const value = cleanText(String(fields.parcel ?? ''), 40);
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].notTracked({ value })));
-    }
-    return inAllLanguages((l) => MESSAGES[l].removed({ name: parcel.name }));
   }
 
   /** Configuration action "Read the parcels now": ignores the intervals, once. */

@@ -11,39 +11,42 @@
 /** The entry of `table` for `language`, English when unknown. */
 export const pick = (table, language) => table[language] ?? table.en;
 
-// Feature names of a parcel device, frozen at creation in Gladys.
+// Name of the "Parcel tracking" device and of its counters, frozen at creation in Gladys.
+export const DEVICE_NAMES = {
+  en: 'Parcel tracking',
+  fr: 'Suivi des colis',
+  de: 'Sendungsverfolgung',
+  es: 'Seguimiento de paquetes',
+};
+
 export const NAMES = {
   en: {
-    status: 'Status',
-    event: 'Last event',
-    location: 'Place',
-    event_date: 'Event date',
-    carrier: 'Carrier',
-    eta: 'Expected delivery',
+    in_progress: 'On the way',
+    out_for_delivery: 'Out for delivery',
+    awaiting_pickup: 'To pick up',
+    problems: 'Problems',
+    delivered: 'Delivered',
   },
   fr: {
-    status: 'Statut',
-    event: 'Dernière étape',
-    location: 'Lieu',
-    event_date: "Date de l'étape",
-    carrier: 'Transporteur',
-    eta: 'Livraison prévue',
+    in_progress: 'En cours',
+    out_for_delivery: 'En livraison',
+    awaiting_pickup: 'À retirer',
+    problems: 'Problèmes',
+    delivered: 'Livré',
   },
   de: {
-    status: 'Status',
-    event: 'Letzter Schritt',
-    location: 'Ort',
-    event_date: 'Datum des Schritts',
-    carrier: 'Zusteller',
-    eta: 'Voraussichtliche Zustellung',
+    in_progress: 'Unterwegs',
+    out_for_delivery: 'In Zustellung',
+    awaiting_pickup: 'Abholbereit',
+    problems: 'Probleme',
+    delivered: 'Zugestellt',
   },
   es: {
-    status: 'Estado',
-    event: 'Último paso',
-    location: 'Lugar',
-    event_date: 'Fecha del paso',
-    carrier: 'Transportista',
-    eta: 'Entrega prevista',
+    in_progress: 'En curso',
+    out_for_delivery: 'En reparto',
+    awaiting_pickup: 'Para recoger',
+    problems: 'Problemas',
+    delivered: 'Entregado',
   },
 };
 
@@ -230,11 +233,8 @@ export const MESSAGES = {
     invalidNumber: ({ value }) =>
       `"${value}" is not a tracking number (8 to 40 letters and digits, one digit at least).`,
     tooMany: ({ max }) => `${max} parcels are tracked already: remove one first.`,
-    tracked: ({ name, status }) => `${name} is tracked. Status: ${status}.`,
-    addedCreate: 'Create its device in the Discover tab to see it in Gladys.',
-    renamed: ({ name }) => `Parcel renamed ${name}.`,
     notTracked: ({ value }) => `No tracked parcel has the name or number "${value}".`,
-    removed: ({ name }) => `${name} is no longer tracked. You can delete its device in Gladys.`,
+    removed: ({ name }) => `${name} is no longer tracked.`,
     noKey: 'No API key yet: the parcel will be read once you enter one.',
     noSource:
       'No source can read this number: enter a 17TRACK key (every carrier) in the configuration.',
@@ -256,12 +256,8 @@ export const MESSAGES = {
     invalidNumber: ({ value }) =>
       `« ${value} » n'est pas un numéro de suivi (8 à 40 lettres et chiffres, dont un chiffre au moins).`,
     tooMany: ({ max }) => `${max} colis sont déjà suivis : retirez-en un d'abord.`,
-    tracked: ({ name, status }) => `${name} est suivi. Statut : ${status}.`,
-    addedCreate: "Créez son appareil dans l'onglet Découverte pour le voir dans Gladys.",
-    renamed: ({ name }) => `Colis renommé ${name}.`,
     notTracked: ({ value }) => `Aucun colis suivi ne porte le nom ou le numéro « ${value} ».`,
-    removed: ({ name }) =>
-      `${name} n'est plus suivi. Vous pouvez supprimer son appareil dans Gladys.`,
+    removed: ({ name }) => `${name} n'est plus suivi.`,
     noKey: "Pas encore de clé d'API : le colis sera lu dès que vous en saisirez une.",
     noSource:
       'Aucune source ne sait lire ce numéro : saisissez une clé 17TRACK (tous transporteurs) dans la configuration.',
@@ -284,12 +280,8 @@ export const MESSAGES = {
     invalidNumber: ({ value }) =>
       `„${value}“ ist keine Sendungsnummer (8 bis 40 Buchstaben und Ziffern, mindestens eine Ziffer).`,
     tooMany: ({ max }) => `Es werden schon ${max} Sendungen verfolgt: Entferne zuerst eine.`,
-    tracked: ({ name, status }) => `${name} wird verfolgt. Status: ${status}.`,
-    addedCreate: 'Lege ihr Gerät im Tab „Entdecken“ an, um sie in Gladys zu sehen.',
-    renamed: ({ name }) => `Sendung in ${name} umbenannt.`,
     notTracked: ({ value }) => `Keine verfolgte Sendung hat den Namen oder die Nummer „${value}“.`,
-    removed: ({ name }) =>
-      `${name} wird nicht mehr verfolgt. Du kannst ihr Gerät in Gladys löschen.`,
+    removed: ({ name }) => `${name} wird nicht mehr verfolgt.`,
     noKey: 'Noch kein API-Schlüssel: Die Sendung wird gelesen, sobald du einen eingibst.',
     noSource:
       'Keine Quelle kann diese Nummer lesen: Gib in der Konfiguration einen 17TRACK-Schlüssel (alle Zusteller) ein.',
@@ -312,13 +304,9 @@ export const MESSAGES = {
     invalidNumber: ({ value }) =>
       `«${value}» no es un número de seguimiento (de 8 a 40 letras y cifras, al menos una cifra).`,
     tooMany: ({ max }) => `Ya se siguen ${max} paquetes: quite uno primero.`,
-    tracked: ({ name, status }) => `${name} está en seguimiento. Estado: ${status}.`,
-    addedCreate: 'Cree su dispositivo en la pestaña Descubrir para verlo en Gladys.',
-    renamed: ({ name }) => `Paquete renombrado ${name}.`,
     notTracked: ({ value }) =>
       `Ningún paquete en seguimiento tiene el nombre o el número «${value}».`,
-    removed: ({ name }) =>
-      `${name} ya no está en seguimiento. Puede eliminar su dispositivo en Gladys.`,
+    removed: ({ name }) => `${name} ya no está en seguimiento.`,
     noKey: 'Aún no hay clave de API: el paquete se leerá en cuanto introduzca una.',
     noSource:
       'Ninguna fuente puede leer este número: introduzca una clave de 17TRACK (todos los transportistas) en la configuración.',

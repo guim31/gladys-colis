@@ -1,7 +1,7 @@
 // -----------------------------------------------------------------------------
 // Conformity with the Gladys core, on the devices the integration discovers
-// (one per parcel), built from every fixture of both sources (17TRACK and
-// DHL), in every feature-name language.
+// (one "Parcel tracking" device, whatever the parcels), with parcels from every
+// fixture of both sources (17TRACK and DHL), in every feature-name language.
 //
 // The table (test/fixtures/gladys-feature-table.json) is extracted from the
 // core code: a category/type couple missing there shows as "undefined" or
@@ -14,7 +14,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { LANGUAGES } from '../src/config.js';
-import { MAX_PARCELS } from '../src/device.js';
 import { createWorld, NUMBERS, track } from './helpers/world.js';
 
 const table = JSON.parse(
@@ -30,11 +29,8 @@ for (const language of LANGUAGES) {
     }
     await world.fake.scanRequest();
     const devices = world.fake.discoveredDevices;
-    assert.equal(devices.length, Math.min(Object.values(NUMBERS).length, MAX_PARCELS));
-    assert.ok(devices.every((device) => device.features.length === 6));
-    // Delivered parcels (still listed) and parcels with or without a carrier.
-    assert.ok(devices.some((device) => device.model === undefined));
-    assert.ok(devices.some((device) => device.model === 'DHL Paket'));
+    assert.equal(devices.length, 1, 'one "Parcel tracking" device, never one per parcel');
+    assert.equal(devices[0].features.length, 5);
 
     const deviceIds = new Set();
     for (const device of devices) {

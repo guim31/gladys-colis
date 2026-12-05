@@ -11,6 +11,7 @@ import { readFile } from 'node:fs/promises';
 import { LANGUAGES } from '../src/config.js';
 import {
   CONNECTION,
+  DEVICE_NAMES,
   ERRORS,
   MESSAGES,
   NAMES,
@@ -161,6 +162,8 @@ test('the catalog description holds 10 characters at least in every language', (
 
 test('the feature names exist in every language', () => {
   assert.deepEqual(tableProblems(NAMES, 'NAMES', MAX.featureName), []);
+  assert.deepEqual(Object.keys(DEVICE_NAMES), LANGS);
+  assert.ok(Object.values(DEVICE_NAMES).every((name) => name.length > 0 && name.length <= 40));
 });
 
 test('every status has a badge (16 characters) and a phrase in every language', () => {
@@ -225,12 +228,12 @@ test('the guard catches a missing language, an empty text and the polite German 
     [],
   );
   const forgotten = structuredClone(manifest);
-  delete forgotten.actions[0].fields[0].placeholder.de;
+  delete forgotten.scene_actions[0].fields[0].placeholder.de;
   const found = manifestTexts(forgotten).flatMap(({ path, value, max }) =>
     problems(value, path, max),
   );
   assert.deepEqual(found, [
-    'manifest.actions[0].fields[0].placeholder has [en,fr,es], expected exactly [en,fr,de,es]',
+    'manifest.scene_actions[0].fields[0].placeholder has [en,fr,es], expected exactly [en,fr,de,es]',
   ]);
 });
 
