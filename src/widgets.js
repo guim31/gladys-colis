@@ -17,8 +17,9 @@ import { DISPLAY_ORDER } from './status.js';
 import { frOnly, WIDGET_KEY } from './tracker.js';
 
 export const ADD_ACTION = 'add_parcel';
+export const CHOOSE_ACTION = 'choose_parcel';
 export const EDIT_ACTION = 'edit_parcel';
-const KEEP = 'keep';
+export const REMOVE_ACTION = 'remove_parcel';
 
 // "2 colis non affichés : 1 en transit, 1 livré." (French only for now)
 const HIDDEN_PHRASES = {
@@ -44,65 +45,84 @@ export function hiddenSummary(parcels) {
 /** The carrier the list shows next to the parcel: 17TRACK's, else the user's. */
 const carrierOf = (parcel) => parcel.carrier ?? CARRIERS[parcel.carrierKey]?.name ?? null;
 
-/** The "Edit" button: a parcel to choose, then what changes (empty = kept). */
-export function editButton(parcels, language) {
+/** A choice among the tracked parcels, the first one preselected. */
+const parcelField = (parcels) => ({
+  key: 'parcel',
+  type: 'select',
+  required: true,
+  default: parcels[0].number,
+  label: frOnly('Colis'),
+  options: parcels.map((parcel) => ({
+    value: parcel.number,
+    label: frOnly(
+      truncate(
+        parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
+        40,
+      ),
+    ),
+  })),
+});
+
+const carrierField = (language, current) => ({
+  key: 'carrier',
+  type: 'select',
+  required: false,
+  default: current ?? AUTO,
+  label: frOnly('Transporteur'),
+  options: [
+    { value: AUTO, label: frOnly('Détection automatique') },
+    ...carrierKeys(language).map((key) => ({ value: key, label: frOnly(CARRIERS[key].name) })),
+  ],
+});
+
+/** "Edit", first step: choose the parcel. */
+export const chooseButton = (parcels) => ({
+  type: 'button',
+  label: frOnly('Modifier'),
+  icon: 'edit-2',
+  action: { key: CHOOSE_ACTION, fields: [parcelField(parcels)] },
+});
+
+/** "Edit <name>", second step: the chosen parcel's values, pre-filled. */
+export function editButton(parcel, language) {
+  const postal = {
+    key: 'postal_code',
+    type: 'string',
+    required: false,
+    label: frOnly('Code postal de livraison'),
+    placeholder: frOnly('ex. 31000'),
+  };
+  if (parcel.postalCode) {
+    postal.default = parcel.postalCode;
+  }
   return {
     type: 'button',
-    label: frOnly('Modifier'),
-    icon: 'edit-2',
+    label: frOnly(truncate(`Modifier ${parcel.name}`, 24)),
+    icon: 'edit-3',
     action: {
       key: EDIT_ACTION,
+      params: { parcel: parcel.number },
       fields: [
-        {
-          key: 'parcel',
-          type: 'select',
-          required: true,
-          default: parcels[0].number,
-          label: frOnly('Colis'),
-          options: parcels.map((parcel) => ({
-            value: parcel.number,
-            label: frOnly(
-              truncate(
-                parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
-                40,
-              ),
-            ),
-          })),
-        },
-        {
-          key: 'postal_code',
-          type: 'string',
-          required: false,
-          label: frOnly('Nouveau code postal de livraison'),
-          description: frOnly('Vide : inchangé.'),
-          placeholder: frOnly('ex. 31000'),
-        },
-        {
-          key: 'carrier',
-          type: 'select',
-          required: false,
-          default: KEEP,
-          label: frOnly('Transporteur'),
-          options: [
-            { value: KEEP, label: frOnly('Inchangé') },
-            ...carrierKeys(language).map((key) => ({
-              value: key,
-              label: frOnly(CARRIERS[key].name),
-            })),
-          ],
-        },
+        postal,
+        carrierField(language, parcel.carrierKey),
         {
           key: 'name',
           type: 'string',
           required: false,
-          label: frOnly('Nouveau nom'),
-          description: frOnly('Vide : inchangé.'),
-          placeholder: frOnly('ex. Chaussures de course'),
+          default: parcel.name,
+          label: frOnly('Nom'),
         },
       ],
     },
   };
 }
+
+export const removeButton = (parcels) => ({
+  type: 'button',
+  label: frOnly('Supprimer'),
+  icon: 'trash-2',
+  action: { key: REMOVE_ACTION, fields: [parcelField(parcels)] },
+});
 
 /** The "Add" button and its form (Gladys 5.2+): number, postal code, carrier, name. */
 export function addButton(language) {
@@ -130,20 +150,7 @@ export function addButton(language) {
           ),
           placeholder: frOnly('ex. 31000'),
         },
-        {
-          key: 'carrier',
-          type: 'select',
-          required: false,
-          default: AUTO,
-          label: frOnly('Transporteur'),
-          options: [
-            { value: AUTO, label: frOnly('Détection automatique') },
-            ...carrierKeys(language).map((key) => ({
-              value: key,
-              label: frOnly(CARRIERS[key].name),
-            })),
-          ],
-        },
+        carrierField(language, null),
         {
           key: 'name',
           type: 'string',
@@ -275,12 +282,23 @@ export const WIDGETS = {
         const text = truncate(hiddenSummary(parcels.slice(MAX_ITEMS)), 160);
         components.push({ type: 'text', variant: 'caption', text });
       }
-      components.push(...caption, button, editButton(parcels.slice(0, 10), language));
+      const listed = parcels.slice(0, 10);
+      components.push(...caption, button, chooseButton(listed), removeButton(listed));
+      const editing = tracker.editingParcel();
+      if (editing) {
+        components.push(editButton(editing, language));
+      }
       return { ttl_seconds: TTL_SECONDS, components };
     },
 
-    async action(tracker, actionKey, { values } = {}) {
-      if (actionKey !== ADD_ACTION && actionKey !== EDIT_ACTION) {
+    async action(tracker, actionKey, params = {}, { values } = {}) {
+      const handlers = {
+        [ADD_ACTION]: () => tracker.addFromWidget(values),
+        [CHOOSE_ACTION]: () => tracker.chooseForEdit(values),
+        [EDIT_ACTION]: () => tracker.editFromWidget(params, values),
+        [REMOVE_ACTION]: () => tracker.removeFromWidget(values),
+      };
+      if (!handlers[actionKey]) {
         return undefined;
       }
       if (!values) {
@@ -289,9 +307,7 @@ export const WIDGETS = {
           "Ce formulaire demande Gladys 5.2 ou plus : utilisez l'action « Suivre un colis ».",
         );
       }
-      return actionKey === ADD_ACTION
-        ? tracker.addFromWidget(values)
-        : tracker.editFromWidget(values);
+      return handlers[actionKey]();
     },
   },
 };

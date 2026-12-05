@@ -109,7 +109,9 @@ export function registerHandlers(gladys, options = {}) {
     if (widget.action) {
       gladys.onWidgetAction(
         key,
-        whenReady(answered((actionKey, params, extra) => widget.action(tracker, actionKey, extra))),
+        whenReady(
+          answered((actionKey, params, extra) => widget.action(tracker, actionKey, params, extra)),
+        ),
       );
     }
   }

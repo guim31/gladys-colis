@@ -34,6 +34,7 @@ import { CONNECTION, ERRORS, MESSAGES, PHRASES, pick, SENTENCES, STATUS_LABELS }
 const logger = createLogger({ name: 'colis' });
 
 export const WIDGET_KEY = 'parcels';
+const EDITING_MS = 15 * 60_000;
 export const TICK_MS = 60_000;
 export const HEARTBEAT_MS = 12 * 3_600_000;
 export const QUOTA_PAUSE_MS = 3_600_000;
@@ -164,6 +165,7 @@ export class Tracker {
     this.config = normalizeConfig();
     this.parcels = new Map();
     this.archive = [];
+    this.editing = null;
     this.dhlUsage = { day: '', count: 0 };
     this.lastCall = { dhl: 0, '17track': 0 };
     this.sources = { dhl: newSourceState(), '17track': newSourceState() };
@@ -979,16 +981,23 @@ export class Tracker {
     return { parcel, isNew: true };
   }
 
+  /** Records the carrier and postal code given when adding (empty = kept). */
+  async setCarrier(parcel, carrierKey, postalCode) {
+    return this.applyCarrier(
+      parcel,
+      carrierKey || parcel.carrierKey,
+      postalCode || parcel.postalCode,
+    );
+  }
+
   /**
-   * Records the carrier and postal code the user gave; a parcel already
-   * registered on 17TRACK without them is registered again (17TRACK keeps the
-   * first registration otherwise). Nothing given, nothing changed.
+   * Sets exactly this carrier (null = detection) and postal code (null = none).
+   * A parcel already registered on 17TRACK is registered again: 17TRACK keeps
+   * the first registration otherwise.
    * @returns {Promise<boolean>} true when the parcel must be read again
    */
-  async setCarrier(parcel, carrierKey, postalCode) {
-    const newCarrier = carrierKey && carrierKey !== parcel.carrierKey;
-    const newPostal = postalCode && postalCode !== parcel.postalCode;
-    if (!newCarrier && !newPostal) {
+  async applyCarrier(parcel, carrierKey, postalCode) {
+    if (carrierKey === parcel.carrierKey && postalCode === parcel.postalCode) {
       return false;
     }
     if (parcel.registered && this.usable(SOURCES.SEVENTEEN)) {
@@ -1003,15 +1012,17 @@ export class Tracker {
       }
     }
     Object.assign(parcel, {
-      carrierKey: carrierKey || parcel.carrierKey,
-      postalCode: postalCode || parcel.postalCode,
+      carrierKey,
+      postalCode,
       registered: false,
       registerFailedAt: null,
       source: null,
       dhlTried: false,
       status: 'pending',
     });
-    logger.info(`${parcel.name}: carrier ${parcel.carrierKey ?? 'auto'}, postal code given`);
+    logger.info(
+      `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,
+    );
     return true;
   }
 
@@ -1038,9 +1049,31 @@ export class Tracker {
     return `${parcel.name} ajouté (${status.toLowerCase()}).`;
   }
 
-  /** The widget's "Edit" form: the parcel, then what changes (empty = kept). */
-  async editFromWidget(values = {}) {
+  /**
+   * The parcel chosen with the widget's "Edit" button, whose own pre-filled
+   * form the widget then shows (the core builds a form before any choice, so
+   * it cannot pre-fill one for the parcel chosen in it). Forgotten after 15
+   * minutes, after the edit, or when the parcel leaves.
+   */
+  editingParcel() {
+    const { number, at } = this.editing ?? {};
+    const parcel = number ? this.parcels.get(number) : null;
+    return parcel && this.now() - at < EDITING_MS ? parcel : null;
+  }
+
+  /** The widget's "Edit" button: chooses the parcel. */
+  async chooseForEdit(values = {}) {
     const parcel = this.parcels.get(values.parcel);
+    if (!parcel) {
+      throw new UserError(frOnly("Ce colis n'est plus suivi."));
+    }
+    this.editing = { number: parcel.number, at: this.now() };
+    return frOnly(`Touchez « Modifier ${parcel.name} » pour le modifier.`);
+  }
+
+  /** The pre-filled form of the chosen parcel: postal code, carrier, name. */
+  async editFromWidget(params = {}, values = {}) {
+    const parcel = this.parcels.get(params.parcel);
     if (!parcel) {
       throw new UserError(frOnly("Ce colis n'est plus suivi."));
     }
@@ -1050,19 +1083,19 @@ export class Tracker {
     if (rawPostal && !postalCode) {
       throw new UserError(frOnly(`Code postal invalide : ${cleanText(rawPostal, 12)}.`));
     }
-    const finalCarrier = carrierKey ?? parcel.carrierKey;
-    if (CARRIERS[finalCarrier]?.postalCode === 'required' && !(postalCode ?? parcel.postalCode)) {
+    if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
       throw new UserError(
-        frOnly(`${CARRIERS[finalCarrier].name} demande le code postal de livraison.`),
+        frOnly(`${CARRIERS[carrierKey].name} demande le code postal de livraison.`),
       );
     }
-    const name = cleanName(values.name);
-    const renamed = Boolean(name) && name !== parcel.name;
+    const name = cleanName(values.name) || parcel.name;
+    const renamed = name !== parcel.name;
     if (renamed) {
       parcel.name = name;
       logger.info(`Parcel ${parcel.number} renamed ${name}`);
     }
-    const reread = await this.setCarrier(parcel, carrierKey, postalCode);
+    const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
+    this.editing = null;
     if (!renamed && !reread) {
       return frOnly(`Rien à modifier pour ${parcel.name}.`);
     }
@@ -1071,6 +1104,14 @@ export class Tracker {
     }
     await this.afterChange();
     return `${parcel.name} modifié.`;
+  }
+
+  /** The widget's "Delete" button: stops tracking the chosen parcel. */
+  async removeFromWidget(values = {}) {
+    if (this.editing?.number === values.parcel) {
+      this.editing = null;
+    }
+    return this.untrackAction({ parcel: values.parcel });
   }
 
   /**

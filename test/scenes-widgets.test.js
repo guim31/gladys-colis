@@ -8,7 +8,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { MAX_PARCELS } from '../src/device.js';
-import { ADD_ACTION, EDIT_ACTION, MAX_ITEMS } from '../src/widgets.js';
+import {
+  ADD_ACTION,
+  CHOOSE_ACTION,
+  EDIT_ACTION,
+  MAX_ITEMS,
+  REMOVE_ACTION,
+} from '../src/widgets.js';
 import { after, createWorld, NUMBERS, track } from './helpers/world.js';
 
 const LANGS = ['en', 'fr', 'de', 'es'];
@@ -166,26 +172,57 @@ test('the widget is refreshed when a parcel changes', async (t) => {
   assert.ok(w.fake.widgetRefreshes.length > before);
 });
 
-test('Add only adds; Edit renames or changes the carrier of a chosen parcel', async (t) => {
+test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t) => {
   const w = await world(t, { config: { language: 'fr' } });
-  const act = (key, values) => w.fake.widgetAction('parcels', key, {}, { values });
+  const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
+  const content = async () => {
+    const value = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+    assert.doesNotThrow(() => validateWidgetContent(value));
+    return value;
+  };
   await act(ADD_ACTION, { number: '48213067', postal_code: '31000', carrier: 'mondial_relay' });
   const twice = await act(ADD_ACTION, { number: '48213067', name: 'Autre' });
   assert.match(JSON.stringify(twice.data), /déjà suivi : utilisez « Modifier »/);
-  const content = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
-  assert.doesNotThrow(() => validateWidgetContent(content));
-  assert.equal(content.components[0].items[0].title, '48213067 · Mondial Relay');
-  const editForm = content.components.at(-1).action;
-  assert.equal(editForm.key, EDIT_ACTION);
-  assert.deepEqual(editForm.fields[0].options[0].value, '48213067');
-  const nothing = await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep' });
-  assert.match(JSON.stringify(nothing.data), /Rien à modifier/);
-  const renamed = await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep', name: 'Lampe' });
-  assert.match(JSON.stringify(renamed.data), /Lampe modifié/);
+  let widget = await content();
+  assert.equal(widget.components[0].items[0].title, '48213067 · Mondial Relay');
+  const keys = () => widget.components.filter((c) => c.type === 'button').map((c) => c.action.key);
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION, REMOVE_ACTION]);
+
+  const chosen = await act(CHOOSE_ACTION, { parcel: '48213067' });
+  assert.match(JSON.stringify(chosen.data), /Touchez « Modifier 48213067 »/);
+  widget = await content();
+  assert.deepEqual(keys(), [ADD_ACTION, CHOOSE_ACTION, REMOVE_ACTION, EDIT_ACTION]);
+  const form = widget.components.at(-1);
+  assert.deepEqual(form.action.params, { parcel: '48213067' });
+  assert.deepEqual(
+    form.action.fields.map((field) => [field.key, field.default]),
+    [
+      ['postal_code', '31000'],
+      ['carrier', 'mondial_relay'],
+      ['name', '48213067'],
+    ],
+  );
+
+  const values = { postal_code: '31000', carrier: 'mondial_relay', name: '48213067' };
+  const same = await act(EDIT_ACTION, values, { parcel: '48213067' });
+  assert.match(JSON.stringify(same.data), /Rien à modifier/);
+  widget = await content();
+  assert.equal(keys().length, 3); // the pre-filled form leaves after the edit
+
   const registers = () => w.api.requests.filter((r) => r.endpoint === 'register').length;
   const before = registers();
-  await act(EDIT_ACTION, { parcel: '48213067', carrier: 'keep', postal_code: '75011' });
+  const edited = await act(
+    EDIT_ACTION,
+    { postal_code: '75011', carrier: 'mondial_relay', name: 'Lampe' },
+    { parcel: '48213067' },
+  );
+  assert.match(JSON.stringify(edited.data), /Lampe modifié/);
   assert.equal(registers(), before + 1); // registered again with the new postal code
-  const list = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
-  assert.equal(list.components[0].items[0].title, 'Lampe · Mondial Relay');
+  widget = await content();
+  assert.equal(widget.components[0].items[0].title, 'Lampe · Mondial Relay');
+
+  const removed = await act(REMOVE_ACTION, { parcel: '48213067' });
+  assert.match(JSON.stringify(removed.data), /Lampe n'est plus suivi/);
+  widget = await content();
+  assert.deepEqual(keys(), [ADD_ACTION]);
 });
