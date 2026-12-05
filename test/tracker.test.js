@@ -12,7 +12,9 @@ import { MAX_PARCELS } from '../src/device.js';
 import { CONNECTION } from '../src/texts.js';
 import { DHL_DAILY_BUDGET, HEARTBEAT_MS, TICK_MS } from '../src/tracker.js';
 import {
+  add,
   after,
+  answerOf,
   createApi,
   createClock,
   createDevice,
@@ -63,9 +65,9 @@ test('a DHL-shaped number DHL does not know goes to 17TRACK', async (t) => {
 test('DHL alone: a number DHL does not know yet is asked again every 2 hours', async (t) => {
   const w = await world(t, { config: { seventeentrack_key: '' } });
   const number = '00340434000000000099';
-  const ack = await track(w, number);
+  const ack = await add(w, number);
   assert.equal(parcel(w, number).status, 'not_found');
-  assert.doesNotMatch(ack.data.message.en, /No source can read/);
+  assert.doesNotMatch(answerOf(ack), /Aucune source ne sait lire/);
   await after(w, HOUR);
   assert.equal(w.api.dhlReads(number), 1);
   await after(w, HOUR);
@@ -78,9 +80,9 @@ test('DHL alone: a number DHL does not know yet is asked again every 2 hours', a
 
 test('DHL alone: any number is asked, and the answer suggests a 17TRACK key', async (t) => {
   const w = await world(t, { config: { seventeentrack_key: '' } });
-  const ack = await track(w, NUMBERS.inTransit);
+  const ack = await add(w, NUMBERS.inTransit);
   assert.equal(w.api.dhlReads(NUMBERS.inTransit), 1);
-  assert.match(ack.data.message.en, /No source can read this number/);
+  assert.match(answerOf(ack), /Aucune source ne sait lire ce numéro/);
 });
 
 test('a parcel 17TRACK says DHL carries moves to the DHL API', async (t) => {
@@ -384,8 +386,8 @@ test('both keys refused: the connection badge says so', async (t) => {
 
 test('no key: nothing is read, the badge asks for one', async (t) => {
   const w = await world(t, { config: { dhl_key: '', seventeentrack_key: '' } });
-  const ack = await track(w, NUMBERS.inTransit);
-  assert.match(ack.data.message.en, /No API key yet/);
+  const ack = await add(w, NUMBERS.inTransit);
+  assert.match(answerOf(ack), /Pas encore de clé d'API/);
   assert.equal(w.api.requests.length, 0);
   assert.deepEqual(w.fake.connectionStatus, { connected: false, message: CONNECTION.noKey });
 });

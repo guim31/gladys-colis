@@ -10,6 +10,33 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers first:
+  Vinted Go, Relais Colis, Colis Privé, Mondial Relay, Chronopost, Colissimo, Asendia, TNT, Geodis; then GLS, DPD,
+  DHL Paket, Hermes, Bpost, Correos; then Amazon, UPS, FedEx, DHL Express) and name. The postal code and carrier are
+  sent to 17TRACK, which needs them for Mondial Relay. A number 17TRACK already knew gets the chosen carrier too. The
+  answer says when no key is set yet or no source can read the number.
+- "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form pre-filled
+  with its current values; a new carrier alone is changed on the 17TRACK registration (`changecarrier`), a new postal
+  code registers the parcel again. Its "Stop tracking this parcel" box deletes it; the parcel chosen is forgotten
+  after another action is sent, or after 3 minutes when the form is closed without being sent.
+- "Tracking summary" widget setting (on by default): four tiles counting the parcels delivered, to pick up, out for
+  delivery or in transit, coloured like the list's badges.
+- A status line under the widget's list counts the parcels with a problem; it shows only when there are some.
+- A parcel whose carrier 17TRACK cannot recognize says so on its card ("Not recognized"), with a pointer to "Edit"
+  to choose the carrier, instead of "Not found yet" for a day.
+- The widget shows the carrier next to each parcel.
+- The forms, tiles, status line and answers of the widget exist in English, French, German and Spanish.
+
+### Changed
+
+- A tracking number typed in a form or an action needs one digit, no longer five: Geodis numbers have three. A
+  number found in a text (a mail subject) still needs five.
+- 10 parcels tracked at most (the oldest delivered one makes room); the widget lists "to pick up" first, then
+  problems, out for delivery, in transit, announced and delivered, and sums up the parcels it cannot show.
+- Gladys 5.2.0 or later (widget forms).
+
 ## [1.0.1] - 2026-10-15
 
 ### Added

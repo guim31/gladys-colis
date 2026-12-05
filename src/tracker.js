@@ -22,17 +22,28 @@
 
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
+import { CARRIERS, isCarrier, normalizePostalCode } from './carriers.js';
 import { buildDevice, deviceIds, EMPTY, MAX_PARCELS } from './device.js';
 import * as dhl from './dhl.js';
 import { cleanText, ERROR_KINDS, SourceError } from './errors.js';
 import { extractNumber, looksLikeDhl, normalizeNumber } from './numbers.js';
 import * as seventeen from './seventeentrack.js';
 import { DISPLAY_ORDER, FINAL_STATUSES, STATUSES, TRIGGERS } from './status.js';
-import { CONNECTION, ERRORS, MESSAGES, PHRASES, pick, SENTENCES, STATUS_LABELS } from './texts.js';
+import {
+  CONNECTION,
+  editLabel,
+  ERRORS,
+  MESSAGES,
+  PHRASES,
+  pick,
+  SENTENCES,
+  STATUS_LABELS,
+} from './texts.js';
 
 const logger = createLogger({ name: 'colis' });
 
 export const WIDGET_KEY = 'parcels';
+const EDITING_MS = 3 * 60_000;
 export const TICK_MS = 60_000;
 export const HEARTBEAT_MS = 12 * 3_600_000;
 export const QUOTA_PAUSE_MS = 3_600_000;
@@ -121,6 +132,9 @@ export function restore(saved, number, now = Date.now()) {
     registered: saved.registered === true,
     registeredAt: finite(saved.registeredAt),
     registerFailedAt: finite(saved.registerFailedAt),
+    // 17TRACK refused it because it could not tell the carrier: the user
+    // picks it with "Edit" (the widget says so).
+    carrierUnknown: saved.carrierUnknown === true,
     dhlTried: saved.dhlTried === true,
     checkedAt: finite(saved.checkedAt),
     deliveredAt: finite(saved.deliveredAt),
@@ -128,6 +142,10 @@ export function restore(saved, number, now = Date.now()) {
     lastEvent: restoreEvent(saved.lastEvent) ?? events[0] ?? null,
     estimatedDate: isDate(saved.estimatedDate) ? saved.estimatedDate : null,
     url: typeof saved.url === 'string' && saved.url.startsWith('https://') ? saved.url : null,
+    // What the user told when adding it: the carrier (CARRIERS key) and the
+    // destination postal code, sent to 17TRACK at registration.
+    carrierKey: isCarrier(saved.carrierKey) ? saved.carrierKey : null,
+    postalCode: normalizePostalCode(saved.postalCode),
   };
 }
 
@@ -155,6 +173,7 @@ export class Tracker {
     this.config = normalizeConfig();
     this.parcels = new Map();
     this.archive = [];
+    this.editing = null;
     this.dhlUsage = { day: '', count: 0 };
     this.lastCall = { dhl: 0, '17track': 0 };
     this.sources = { dhl: newSourceState(), '17track': newSourceState() };
@@ -233,6 +252,7 @@ export class Tracker {
 
   async stop() {
     clearInterval(this.timer);
+    clearTimeout(this.editingTimer);
     this.timer = null;
     await this.cycle?.catch(() => {});
     await this.store.flush();
@@ -411,9 +431,13 @@ export class Tracker {
         continue; // removed meanwhile
       }
       // Without 17TRACK, DHL is the only source: it gets every number.
+      // A carrier chosen by the user other than DHL goes to 17TRACK.
+      const otherCarrier =
+        parcel.carrierKey !== null && !['dhl_express', 'dhl_paket'].includes(parcel.carrierKey);
       const wantsDhl =
         parcel.source === SOURCES.DHL ||
         (parcel.source === null &&
+          !otherCarrier &&
           !parcel.dhlTried &&
           (looksLikeDhl(parcel.number) || !this.keyOf(SOURCES.SEVENTEEN)));
       if (wantsDhl && this.usable(SOURCES.DHL)) {
@@ -503,7 +527,11 @@ export class Tracker {
         const batch = toRegister.slice(i, i + seventeen.MAX_BATCH);
         await this.pace(SOURCES.SEVENTEEN);
         const { accepted, rejected } = await seventeen.register(
-          batch.map((parcel) => parcel.number),
+          batch.map((parcel) => ({
+            number: parcel.number,
+            carrier: CARRIERS[parcel.carrierKey]?.code,
+            param: parcel.postalCode,
+          })),
           options,
         );
         if (apiKey !== this.config.seventeenTrackKey) {
@@ -516,10 +544,13 @@ export class Tracker {
               registered: true,
               registeredAt: this.now(),
               registerFailedAt: null,
+              carrierUnknown: false,
               source: SOURCES.SEVENTEEN,
             });
             if (accepted.has(parcel.number)) {
               logger.debug(`${parcel.name}: registered on 17TRACK`);
+            } else if (parcel.carrierKey) {
+              await this.forceCarrier(parcel);
             }
           } else if (seventeen.QUOTA_CODES.has(code)) {
             throw new SourceError(seventeen.SOURCE, ERROR_KINDS.QUOTA, {
@@ -528,6 +559,7 @@ export class Tracker {
           } else if (code !== undefined) {
             // Carrier not detected, or a number 17TRACK refuses: try again later.
             parcel.registerFailedAt = this.now();
+            parcel.carrierUnknown = code === seventeen.CODES.CARRIER_NOT_DETECTED;
             parcel.checkedAt = this.now();
             outcome.changed = this.setStatus(parcel, 'not_found') || outcome.changed;
             logger.debug(`${parcel.name}: 17TRACK registration refused (code ${code})`);
@@ -678,6 +710,14 @@ export class Tracker {
   }
 
   urlOf(parcel) {
+    if (parcel.carrierKey === 'mondial_relay' && parcel.postalCode) {
+      // The carrier's own page, which asks for both.
+      const query = new URLSearchParams({
+        numeroExpedition: parcel.number,
+        codePostal: parcel.postalCode,
+      });
+      return `https://www.mondialrelay.fr/suivi-de-colis/?${query}`;
+    }
     return parcel.url ?? `${seventeen.TRACKING_PAGE}${encodeURIComponent(parcel.number)}`;
   }
 
@@ -847,7 +887,7 @@ export class Tracker {
 
   // --- Views -------------------------------------------------------------------
 
-  /** Parcels in display order: what needs the user first, then the most recent. */
+  /** Parcels in display order: what needs the user first, then the latest added. */
   sortedParcels() {
     const rank = (parcel) => {
       const index = DISPLAY_ORDER.indexOf(parcel.status);
@@ -856,8 +896,8 @@ export class Tracker {
     return [...this.parcels.values()].sort(
       (a, b) =>
         rank(a) - rank(b) ||
-        (b.lastEvent?.date ?? '').localeCompare(a.lastEvent?.date ?? '') ||
-        b.addedAt - a.addedAt,
+        b.addedAt - a.addedAt ||
+        (b.lastEvent?.date ?? '').localeCompare(a.lastEvent?.date ?? ''),
     );
   }
 
@@ -897,7 +937,7 @@ export class Tracker {
    * @returns {Promise<{ parcel: object, isNew: boolean }>}
    * @throws {UserError}
    */
-  async track(rawNumber, rawName, { extract = false } = {}) {
+  async track(rawNumber, rawName, { extract = false, carrierKey = null, postalCode = null } = {}) {
     const number = extract ? extractNumber(rawNumber) : normalizeNumber(rawNumber);
     if (!number) {
       const value = cleanText(String(rawNumber ?? ''), 40);
@@ -911,10 +951,22 @@ export class Tracker {
         logger.info(`Parcel ${number} renamed ${name}`);
         await this.afterChange();
       }
+      if (await this.setCarrier(existing, carrierKey, postalCode)) {
+        await this.runCycleNow({ only: new Set([number]) });
+        await this.afterChange();
+      }
       return { parcel: existing, isNew: false };
     }
     if (this.parcels.size >= MAX_PARCELS) {
-      throw new UserError(inAllLanguages((l) => MESSAGES[l].tooMany({ max: MAX_PARCELS })));
+      // The latest orders come first: the oldest delivered parcel makes room.
+      const oldestDelivered = [...this.parcels.values()]
+        .filter((parcel) => this.isDone(parcel))
+        .sort((a, b) => a.addedAt - b.addedAt)[0];
+      if (!oldestDelivered) {
+        throw new UserError(inAllLanguages((l) => MESSAGES[l].tooMany({ max: MAX_PARCELS })));
+      }
+      logger.info(`${oldestDelivered.name} archived to make room`);
+      this.toArchive(oldestDelivered, this.now());
     }
     const now = this.now();
     const archived = this.archive.find((entry) => entry.number === number);
@@ -933,6 +985,7 @@ export class Tracker {
       number,
       now,
     );
+    await this.setCarrier(parcel, carrierKey, postalCode);
     this.archive = this.archive.filter((entry) => entry.number !== number);
     this.parcels.set(number, parcel);
     logger.info(`Parcel ${parcel.name} added`);
@@ -940,6 +993,224 @@ export class Tracker {
     await this.runCycleNow({ only: new Set([number]) });
     await this.afterChange();
     return { parcel, isNew: true };
+  }
+
+  /** Records the carrier and postal code given when adding (empty = kept). */
+  async setCarrier(parcel, carrierKey, postalCode) {
+    return this.applyCarrier(
+      parcel,
+      carrierKey || parcel.carrierKey,
+      postalCode || parcel.postalCode,
+    );
+  }
+
+  /**
+   * Sets exactly this carrier (null = detection) and postal code (null = none).
+   * A parcel already registered on 17TRACK is registered again: 17TRACK keeps
+   * the first registration otherwise.
+   * @returns {Promise<boolean>} true when the parcel must be read again
+   */
+  async applyCarrier(parcel, carrierKey, postalCode) {
+    if (carrierKey === parcel.carrierKey && postalCode === parcel.postalCode) {
+      return false;
+    }
+    // Only the carrier changes: 17TRACK changes it on the registration (no
+    // quota). A postal code added, changed or removed, a return to detection
+    // or a refused change: deleted and registered again (one quota unit).
+    if (
+      postalCode === parcel.postalCode &&
+      carrierKey !== null &&
+      parcel.registered &&
+      (await this.changeCarrierOnSeventeen(parcel, CARRIERS[carrierKey].code))
+    ) {
+      Object.assign(parcel, { carrierKey, status: 'pending' });
+      logger.info(`${parcel.name}: carrier changed to ${carrierKey}`);
+      return true;
+    }
+    if (parcel.registered && this.usable(SOURCES.SEVENTEEN)) {
+      try {
+        await this.pace(SOURCES.SEVENTEEN);
+        await seventeen.deleteTrack([parcel.number], {
+          apiKey: this.config.seventeenTrackKey,
+          fetch: this.fetch,
+        });
+      } catch (err) {
+        logger.debug(`17TRACK kept ${parcel.name}: ${err.message}`);
+      }
+    }
+    Object.assign(parcel, {
+      carrierKey,
+      postalCode,
+      registered: false,
+      registerFailedAt: null,
+      carrierUnknown: false,
+      source: null,
+      dhlTried: false,
+      status: 'pending',
+    });
+    logger.info(
+      `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,
+    );
+    return true;
+  }
+
+  /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
+  /**
+   * A number 17TRACK already knew (added earlier without a carrier, or on its
+   * website) keeps that registration, without the carrier the user chose:
+   * set it there (no quota).
+   */
+  async forceCarrier(parcel) {
+    if (await this.changeCarrierOnSeventeen(parcel, CARRIERS[parcel.carrierKey].code)) {
+      logger.info(`${parcel.name}: carrier set to ${parcel.carrierKey} on 17TRACK`);
+    } else {
+      logger.info(`${parcel.name}: 17TRACK already had this number and kept its carrier`);
+    }
+  }
+
+  async changeCarrierOnSeventeen(parcel, code) {
+    if (!this.usable(SOURCES.SEVENTEEN)) {
+      return false;
+    }
+    try {
+      await this.pace(SOURCES.SEVENTEEN);
+      const { accepted, rejected } = await seventeen.changeCarrier(
+        [{ number: parcel.number, carrier: code }],
+        { apiKey: this.config.seventeenTrackKey, fetch: this.fetch },
+      );
+      if (accepted.has(parcel.number)) {
+        return true;
+      }
+      logger.debug(
+        `17TRACK kept the carrier of ${parcel.name} (code ${rejected.get(parcel.number)})`,
+      );
+    } catch (err) {
+      logger.debug(`17TRACK kept the carrier of ${parcel.name}: ${err.message}`);
+    }
+    return false;
+  }
+
+  /** The widget's "Add" form: number, postal code, carrier, name. */
+  async addFromWidget(values = {}) {
+    const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
+    const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
+    const postalCode = normalizePostalCode(rawPostal);
+    if (rawPostal && !postalCode) {
+      const value = cleanText(rawPostal, 12);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
+    }
+    if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
+      const { name } = CARRIERS[carrierKey];
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
+    }
+    // "Add" only adds: a parcel already tracked is changed with "Edit".
+    const existing = this.parcels.get(normalizeNumber(values.number));
+    if (existing) {
+      throw new UserError(
+        inAllLanguages((l) => MESSAGES[l].alreadyTracked({ name: existing.name })),
+      );
+    }
+    const { parcel } = await this.track(values.number, values.name, { carrierKey, postalCode });
+    this.forgetEditing(); // another action sent: "Edit <name>" leaves, like after an edit
+    const hint = this.addHint(parcel);
+    return inAllLanguages((l) => {
+      const status = STATUS_LABELS[l][parcel.status] ?? STATUS_LABELS[l].pending;
+      const added = MESSAGES[l].added({ name: parcel.name, status });
+      return hint ? `${added} ${MESSAGES[l][hint]}` : added;
+    });
+  }
+
+  /** What keeps a parcel just added from being read: no key, or no source for it. */
+  addHint(parcel) {
+    if (!this.keyOf(SOURCES.DHL) && !this.keyOf(SOURCES.SEVENTEEN)) {
+      return 'noKey';
+    }
+    const noSource =
+      !this.keyOf(SOURCES.SEVENTEEN) &&
+      parcel.status === 'not_found' &&
+      !looksLikeDhl(parcel.number);
+    return noSource ? 'noSource' : null;
+  }
+
+  /**
+   * The parcel chosen with the widget's "Edit" button, whose own pre-filled
+   * form the widget then shows (the core builds a form before any choice, so
+   * it cannot pre-fill one for the parcel chosen in it). Forgotten after the
+   * edit, when the parcel leaves, or after 3 minutes: the core does not tell
+   * when the user closes the form without sending it, so a timer refreshes
+   * the widget then (not sooner: the core refuses an action no longer in the
+   * content, which would fail a form still being filled).
+   */
+  editingParcel() {
+    const { number, at } = this.editing ?? {};
+    const parcel = number ? this.parcels.get(number) : null;
+    return parcel && this.now() - at < EDITING_MS ? parcel : null;
+  }
+
+  /** The widget's "Edit" button: chooses the parcel. */
+  async chooseForEdit(values = {}) {
+    const parcel = this.parcels.get(values.parcel);
+    if (!parcel) {
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
+    }
+    this.editing = { number: parcel.number, at: this.now() };
+    clearTimeout(this.editingTimer);
+    if (this.timers) {
+      this.editingTimer = setTimeout(() => this.refreshWidget(), EDITING_MS + 1000);
+      this.editingTimer.unref?.();
+    }
+    return inAllLanguages((l) => MESSAGES[l].tapEdit({ value: editLabel(parcel.name, l) }));
+  }
+
+  /** The pre-filled form of the chosen parcel: postal code, carrier, name. */
+  async editFromWidget(params = {}, values = {}) {
+    const parcel = this.parcels.get(params.parcel);
+    if (!parcel) {
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].gone));
+    }
+    if (values.remove === true) {
+      return this.removeFromWidget({ parcel: parcel.number });
+    }
+    const carrierKey = isCarrier(values.carrier) ? values.carrier : null;
+    const rawPostal = typeof values.postal_code === 'string' ? values.postal_code.trim() : '';
+    const postalCode = normalizePostalCode(rawPostal);
+    if (rawPostal && !postalCode) {
+      const value = cleanText(rawPostal, 12);
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalInvalid({ value })));
+    }
+    if (CARRIERS[carrierKey]?.postalCode === 'required' && !postalCode) {
+      const { name } = CARRIERS[carrierKey];
+      throw new UserError(inAllLanguages((l) => MESSAGES[l].postalRequired({ name })));
+    }
+    const name = cleanName(values.name) || parcel.name;
+    const renamed = name !== parcel.name;
+    if (renamed) {
+      parcel.name = name;
+      logger.info(`Parcel ${parcel.number} renamed ${name}`);
+    }
+    const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
+    this.forgetEditing();
+    if (!renamed && !reread) {
+      return inAllLanguages((l) => MESSAGES[l].nothingToEdit({ name: parcel.name }));
+    }
+    if (reread) {
+      await this.runCycleNow({ only: new Set([parcel.number]) });
+    }
+    await this.afterChange();
+    return inAllLanguages((l) => MESSAGES[l].edited({ name: parcel.name }));
+  }
+
+  /** The "Stop tracking this parcel" box of "Edit <name>". */
+  async removeFromWidget(values = {}) {
+    if (this.editing?.number === values.parcel) {
+      this.forgetEditing();
+    }
+    return this.untrackAction({ parcel: values.parcel });
+  }
+
+  forgetEditing() {
+    this.editing = null;
+    clearTimeout(this.editingTimer);
   }
 
   /**
@@ -992,7 +1263,7 @@ export class Tracker {
         return inAllLanguages((l) => MESSAGES[l].renamed({ name: parcel.name }));
       }
       return inAllLanguages((l) =>
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
+        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
       );
     }
     const hasKey = this.keyOf(SOURCES.DHL) || this.keyOf(SOURCES.SEVENTEEN);
@@ -1003,7 +1274,7 @@ export class Tracker {
       !looksLikeDhl(parcel.number);
     return inAllLanguages((l) => {
       const parts = [
-        MESSAGES[l].added({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
+        MESSAGES[l].tracked({ name: parcel.name, status: STATUS_LABELS[l][parcel.status] }),
       ];
       if (!hasKey) {
         parts.push(MESSAGES[l].noKey);

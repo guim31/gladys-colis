@@ -118,7 +118,13 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
       const endpoint = parsed.pathname.split('/').pop();
       const body = JSON.parse(options.body ?? 'null');
       const numbers = Array.isArray(body) ? body.map((entry) => entry.number) : [];
-      api.requests.push({ host: 'api.17track.net', endpoint, numbers, headers: options.headers });
+      api.requests.push({
+        host: 'api.17track.net',
+        endpoint,
+        numbers,
+        body,
+        headers: options.headers,
+      });
       const s = api.seventeen;
       if (s.failAll) {
         return reply(s.failAll.status, s.failAll.body, s.failAll.headers);
@@ -150,6 +156,16 @@ export function createApi({ key17 = KEY_17, keyDhl = KEY_DHL } = {}) {
             reject(number, -18019902);
           } else {
             accepted.push(trackEntry(s.answers[number] ?? 'not-found', number));
+          }
+        }
+      } else if (endpoint === 'changecarrier') {
+        for (const number of numbers) {
+          if (!s.registered.has(number)) {
+            reject(number, -18019805);
+          } else if (s.refuseCarrierChange) {
+            reject(number, -18019807);
+          } else {
+            accepted.push({ number });
           }
         }
       } else if (endpoint === 'deletetrack') {
@@ -263,6 +279,13 @@ export async function createWorld({
 /** Run the "Track a parcel" action; resolves with the ack. */
 export const track = (world, number, name) =>
   world.fake.action('track_parcel', name === undefined ? { number } : { number, name });
+
+/** Add a parcel with the widget's "Add" form; resolves with the ack. */
+export const add = (world, number) =>
+  world.fake.widgetAction('parcels', 'add_parcel', {}, { values: { number } });
+
+/** The answer of an action, whatever its shape, as one string. */
+export const answerOf = (ack) => JSON.stringify(ack.data);
 
 /** The discovered device of a parcel. */
 export const discovered = (world, number) =>

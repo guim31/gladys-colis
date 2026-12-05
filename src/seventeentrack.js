@@ -166,10 +166,25 @@ const rejectedOf = (data) =>
  * Registers numbers (spends one quota unit per number accepted).
  * @returns {Promise<{ accepted: Map<string, number|null>, rejected: Map<string, number> }>}
  */
+// `numbers`: tracking numbers, or `{ number, carrier, param }` when the user
+// chose the carrier (a 17TRACK code) or gave the destination postal code,
+// which some carriers need (`param` in v2.2, Mondial Relay among them).
 export async function register(numbers, options) {
   const data = await call(
     'register',
-    numbers.map((number) => ({ number })),
+    numbers.map((entry) => {
+      if (typeof entry === 'string') {
+        return { number: entry };
+      }
+      const item = { number: entry.number };
+      if (Number.isInteger(entry.carrier)) {
+        item.carrier = entry.carrier;
+      }
+      if (entry.param) {
+        item.param = entry.param;
+      }
+      return item;
+    }),
     options,
   );
   const accepted = new Map(
@@ -202,6 +217,26 @@ export async function getTrackInfo(numbers, options) {
 }
 
 /** Forgets numbers on the 17TRACK account (free). */
+/**
+ * Changes the carrier of registered numbers, keeping their registration (the
+ * docs mention no quota for it). Refused after 5 changes, for a stopped
+ * number, or before the first result of the registration.
+ * @returns {Promise<{ accepted: Set<string>, rejected: Map<string, number> }>}
+ */
+export async function changeCarrier(items, options) {
+  const data = await call(
+    'changecarrier',
+    items.map(({ number, carrier }) => ({ number, carrier_new: carrier })),
+    options,
+  );
+  const accepted = new Set(
+    (Array.isArray(data?.accepted) ? data.accepted : [])
+      .filter((entry) => typeof entry?.number === 'string')
+      .map((entry) => entry.number.toUpperCase()),
+  );
+  return { accepted, rejected: rejectedOf(data) };
+}
+
 export async function deleteTrack(numbers, options) {
   await call(
     'deletetrack',
