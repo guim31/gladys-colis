@@ -21,6 +21,7 @@ export const CARRIERS = {
   colissimo: { name: 'Colissimo (La Poste)', code: 6051 },
   asendia: { name: 'Asendia', code: 100029 },
   tnt_fr: { name: 'TNT', code: 100241 },
+  geodis: { name: 'Geodis', code: 100356, postalCode: 'optional' },
   gls_fr: { name: 'GLS', code: 101272, postalCode: 'optional' },
   dpd_fr: { name: 'DPD', code: 100072, postalCode: 'optional' },
   dhl_paket: { name: 'DHL Paket', code: 7041, postalCode: 'optional' },
@@ -43,6 +44,7 @@ const LOCAL = {
     'colissimo',
     'asendia',
     'tnt_fr',
+    'geodis',
   ],
 };
 // PostNL is left out: 17TRACK requires its destination country besides the

@@ -167,7 +167,7 @@ export function addButton(language) {
           required: false,
           label: frOnly('Code postal de livraison'),
           description: frOnly(
-            'Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, DHL Paket et Bpost.',
+            'Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.',
           ),
           placeholder: frOnly('ex. 31000'),
         },
