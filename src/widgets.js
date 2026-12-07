@@ -27,12 +27,19 @@ import { AUTO, CARRIERS, carrierKeys } from './carriers.js';
 import { DISPLAY_ORDER } from './status.js';
 import { inAllLanguages, WIDGET_KEY } from './tracker.js';
 
+const LANGS = ['en', 'fr', 'de', 'es'];
+
 export const ADD_ACTION = 'add_parcel';
 export const CHOOSE_ACTION = 'choose_parcel';
 export const EDIT_ACTION = 'edit_parcel';
 
 /** A text of the widget in `language`. */
 const say = (key, language) => pick(WIDGET_TEXT[key], language);
+// The texts of a form (labels, descriptions, placeholders, option labels) go
+// through the core's config field validator: a multi-language object, never a
+// plain string, or the core drops the whole button.
+const textOf = (key) => ({ ...WIDGET_TEXT[key] });
+const sameInEvery = (text) => Object.fromEntries(LANGS.map((language) => [language, text]));
 
 /** "2 colis non affichés : 1 en transit, 1 livré." */
 export function hiddenSummary(parcels, language = 'en') {
@@ -48,17 +55,19 @@ export function hiddenSummary(parcels, language = 'en') {
 const carrierOf = (parcel) => parcel.carrier ?? CARRIERS[parcel.carrierKey]?.name ?? null;
 
 /** A choice among the tracked parcels, the first one preselected. */
-const parcelField = (parcels, language) => ({
+const parcelField = (parcels) => ({
   key: 'parcel',
   type: 'select',
   required: true,
   default: parcels[0].number,
-  label: say('parcel', language),
+  label: textOf('parcel'),
   options: parcels.map((parcel) => ({
     value: parcel.number,
-    label: truncate(
-      parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
-      40,
+    label: sameInEvery(
+      truncate(
+        parcel.name === parcel.number ? parcel.number : `${parcel.name} (${parcel.number})`,
+        40,
+      ),
     ),
   })),
 });
@@ -68,10 +77,10 @@ const carrierField = (language, current) => ({
   type: 'select',
   required: false,
   default: current ?? AUTO,
-  label: say('carrier', language),
+  label: textOf('carrier'),
   options: [
-    { value: AUTO, label: say('auto_detect', language) },
-    ...carrierKeys(language).map((key) => ({ value: key, label: CARRIERS[key].name })),
+    { value: AUTO, label: textOf('auto_detect') },
+    ...carrierKeys(language).map((key) => ({ value: key, label: sameInEvery(CARRIERS[key].name) })),
   ],
 });
 
@@ -80,7 +89,7 @@ export const chooseButton = (parcels, language) => ({
   type: 'button',
   label: say('edit', language),
   icon: 'edit-2',
-  action: { key: CHOOSE_ACTION, fields: [parcelField(parcels, language)] },
+  action: { key: CHOOSE_ACTION, fields: [parcelField(parcels)] },
 });
 
 /** "Edit <name>", second step: the chosen parcel's values, pre-filled. */
@@ -89,8 +98,8 @@ export function editButton(parcel, language) {
     key: 'postal_code',
     type: 'string',
     required: false,
-    label: say('postal_code', language),
-    placeholder: say('postal_placeholder', language),
+    label: textOf('postal_code'),
+    placeholder: textOf('postal_placeholder'),
   };
   if (parcel.postalCode) {
     postal.default = parcel.postalCode;
@@ -110,14 +119,14 @@ export function editButton(parcel, language) {
           type: 'string',
           required: false,
           default: parcel.name,
-          label: say('name', language),
+          label: textOf('name'),
         },
         {
           key: 'remove',
           type: 'boolean',
           required: false,
           default: false,
-          label: say('stop_tracking', language),
+          label: textOf('stop_tracking'),
         },
       ],
     },
@@ -179,24 +188,24 @@ export function addButton(language) {
           key: 'number',
           type: 'string',
           required: true,
-          label: say('number_field', language),
-          placeholder: say('number_placeholder', language),
+          label: textOf('number_field'),
+          placeholder: textOf('number_placeholder'),
         },
         {
           key: 'postal_code',
           type: 'string',
           required: false,
-          label: say('postal_code', language),
-          description: say('postal_hint', language),
-          placeholder: say('postal_placeholder', language),
+          label: textOf('postal_code'),
+          description: textOf('postal_hint'),
+          placeholder: textOf('postal_placeholder'),
         },
         carrierField(language, null),
         {
           key: 'name',
           type: 'string',
           required: false,
-          label: say('name_optional', language),
-          placeholder: say('name_placeholder', language),
+          label: textOf('name_optional'),
+          placeholder: textOf('name_placeholder'),
         },
       ],
     },

@@ -80,7 +80,7 @@ test('the widget lists the parcels, what needs the user first, valid for the cor
     const ack = await w.fake.widgetGet('parcels', { language });
     assert.equal(ack.success, true);
     const content = ack.data.content;
-    assert.doesNotThrow(() => validateWidgetContent(content), language);
+    assert.deepEqual(validateWidgetContent(content), [], language);
     const list = listOf(content);
     assert.deepEqual(
       list.items.map((item) => item.title),
@@ -119,7 +119,7 @@ test('the parcels with a problem: a status line, within the budget of the core',
   const w = await world(t, { config: { language: 'fr' } });
   const content = async (settings) => {
     const value = (await w.fake.widgetGet('parcels', { language: 'fr', settings })).data.content;
-    assert.doesNotThrow(() => validateWidgetContent(value));
+    assert.deepEqual(validateWidgetContent(value), []);
     assert.ok(value.components.length <= 8);
     return value;
   };
@@ -148,7 +148,7 @@ test('a source in trouble outranks the problem line: the states shown are stale'
   await track(w, NUMBERS.problem, 'Livre');
   await track(w, NUMBERS.dhlTransit, 'Lampe');
   let widget = await content();
-  assert.doesNotThrow(() => validateWidgetContent(widget));
+  assert.deepEqual(validateWidgetContent(widget), []);
   assert.match(widget.components.at(-1).text, /DHL refuse la clé/);
   assert.equal(
     widget.components.find((c) => c.type === 'status'),
@@ -197,7 +197,7 @@ test('the widget: empty list, too many parcels, a source problem', async (t) => 
   }
   await track(w, NUMBERS.dhlTransit);
   const content = (await w.fake.widgetGet('parcels', { language: 'en' })).data.content;
-  assert.doesNotThrow(() => validateWidgetContent(content));
+  assert.deepEqual(validateWidgetContent(content), []);
   assert.equal(listOf(content).items.length, MAX_ITEMS);
   // One line, under the list (a caption would be shown above it), and last:
   // the component the core drops first when "Edit <name>" fills the budget.
@@ -213,7 +213,7 @@ test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with th
   const w = await world(t, { config: { language: 'fr' } });
   const add = (values) => w.fake.widgetAction('parcels', ADD_ACTION, {}, { values });
   const content = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
-  assert.doesNotThrow(() => validateWidgetContent(content));
+  assert.deepEqual(validateWidgetContent(content), []);
   const { fields } = content.components.at(-1).action;
   assert.deepEqual(
     fields.map((field) => field.key),
@@ -274,7 +274,7 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
   const content = async (settings) => {
     const value = (await w.fake.widgetGet('parcels', { language: 'fr', settings })).data.content;
-    assert.doesNotThrow(() => validateWidgetContent(value));
+    assert.deepEqual(validateWidgetContent(value), []);
     return value;
   };
   await act(ADD_ACTION, { number: '48213067', postal_code: '31000', carrier: 'mondial_relay' });
