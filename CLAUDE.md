@@ -272,6 +272,8 @@ rejected: [{ number, error: { code } }] } }`, refus global : `code` ≠ 0 et `da
   `24 h × colis DHL / 200` pour laisser de la place aux lectures forcées.
 - **Aucune réponse réelle** n'a pu être relevée (proxy de la session : `api.17track.net`, `api-eu.dhl.com`,
   `developer.dhl.com` refusés, même par WebFetch). `scripts/probe.mjs` doit être lancé depuis une machine qui a le
-  réseau ; les fixtures 17TRACK sont reconstruites d'après le schéma.
+  réseau ; les fixtures 17TRACK sont reconstruites d'après le schéma. **Décembre 2026** : 17TRACK a été essayé sur
+  un vrai compte avec les images de test de la PR #11 (enregistrement d'un colis Mondial Relay avec transporteur et
+  code postal, puis lecture) ; DHL n'a toujours aucun test réel.
 - Le validateur de langue espagnole ne cherche que des formes sans ambiguïté (« tú », « tienes »…) : « añade »,
   « elige » sont aussi des formes de « usted ».
