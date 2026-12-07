@@ -204,6 +204,13 @@ code de ce dépôt. Compléter ce fichier quand un nouveau piège est découvert
   est plafonné à un appel toutes les 10 s. Un toast d'action est tronqué à 200 caractères.
 - Le cœur met le contenu d'un widget en cache par (réglages, langue, unités) : pré-localiser
   d'après `language` est correct.
+- **Formulaire d'un bouton de widget** (5.3.7) : ses champs passent par le validateur des champs de configuration.
+  `label`, `description`, `placeholder` et libellés d'options sont des objets `{ en, … }`, jamais des chaînes, même
+  pré-traduites : sinon le cœur jette le bouton entier. `validateWidgetContent` renvoie la liste des problèmes sans
+  jamais lever : le tester par `assert.deepEqual(validateWidgetContent(content), [])`.
+- **Refus d'une action** : celui d'une action de configuration s'affiche traduit (422 portant l'objet), celui d'une
+  action de widget en texte brut sous « L'action a échoué. » (un objet deviendrait « [object Object] ») : y lever le
+  message dans la langue de la configuration.
 - Les filtres de scène ne font qu'égalité et appartenance : un seuil reste le travail d'un capteur.
 - **Les clés de widgets, de déclencheurs et d'actions sont figées une fois publiées.**
 - `gladys_version` `>=5.1.0` dès qu'il y a widgets, déclencheurs ou actions de scène.
