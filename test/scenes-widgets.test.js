@@ -243,6 +243,20 @@ test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with th
   );
 });
 
+test('the postal code goes to 17TRACK only for a chosen carrier that takes one', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const add = (values) => w.fake.widgetAction('parcels', ADD_ACTION, {}, { values });
+  await add({ number: 'RR482715396FR', postal_code: '31000' }); // automatic detection
+  await add({ number: 'RR482715397FR', postal_code: '31000', carrier: 'chronopost' });
+  await add({ number: '48213067', postal_code: '31000', carrier: 'asendia' });
+  const bodies = w.api.requests.filter((r) => r.endpoint === 'register').flatMap((r) => r.body);
+  assert.deepEqual(bodies, [
+    { number: 'RR482715396FR' },
+    { number: 'RR482715397FR', carrier: 100273 },
+    { number: '48213067', carrier: 100029, param: '31000' },
+  ]);
+});
+
 test('a number 17TRACK already knew gets the carrier chosen in the Add form', async (t) => {
   const w = await world(t, { config: { language: 'fr' } });
   w.api.seventeen.registered.add('TBA304512786000');

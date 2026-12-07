@@ -20,7 +20,7 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
   Sendungsnummer, Postleitzahl der Lieferadresse, Zusteller und Name („Laufschuhe“). Auch die Aktion „Sendung verfolgen“
   der Konfiguration oder einer Szene fügt eine hinzu, zum Beispiel aus dem Betreff einer Mail.
 - Der Zusteller wird an der Nummer erkannt oder aus einer Liste gewählt. Die Postleitzahl ist **Pflicht für Mondial
-  Relay** und hilft bei GLS, DPD, Colis Privé, Geodis, DHL Paket und Bpost.
+  Relay** und hilft bei GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket und Bpost.
 - Zwei Quellen, jede mit ihrem kostenlosen Schlüssel:
   - **DHL** über seine offizielle API, für DHL- und Deutsche-Post-Nummern;
   - **17TRACK** für alles andere: Es erkennt den Zusteller und fasst die Schritte aller Zusteller der Strecke zu

@@ -374,10 +374,10 @@ export const WIDGET_TEXT = {
   },
   postal_placeholder: { en: 'e.g. 31000', fr: 'ex. 31000', de: 'z. B. 31000', es: 'p. ej. 31000' },
   postal_hint: {
-    en: 'Required for Mondial Relay, useful for GLS, DPD, Colis Privé, Geodis, DHL Paket and Bpost.',
-    fr: 'Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.',
-    de: 'Pflicht für Mondial Relay, nützlich für GLS, DPD, Colis Privé, Geodis, DHL Paket und Bpost.',
-    es: 'Obligatorio para Mondial Relay, útil para GLS, DPD, Colis Privé, Geodis, DHL Paket y Bpost.',
+    en: 'Required for Mondial Relay, useful for GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket and Bpost.',
+    fr: 'Obligatoire pour Mondial Relay, utile pour GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket et Bpost.',
+    de: 'Pflicht für Mondial Relay, nützlich für GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket und Bpost.',
+    es: 'Obligatorio para Mondial Relay, útil para GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket y Bpost.',
   },
   carrier: { en: 'Carrier', fr: 'Transporteur', de: 'Zusteller', es: 'Transportista' },
   auto_detect: {

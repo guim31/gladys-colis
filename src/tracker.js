@@ -531,7 +531,9 @@ export class Tracker {
           batch.map((parcel) => ({
             number: parcel.number,
             carrier: CARRIERS[parcel.carrierKey]?.code,
-            param: parcel.postalCode,
+            // Only for a chosen carrier that takes one: 17TRACK has no use for
+            // it in automatic detection or for the others.
+            param: CARRIERS[parcel.carrierKey]?.postalCode ? parcel.postalCode : null,
           })),
           options,
         );

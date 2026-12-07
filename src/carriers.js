@@ -19,7 +19,7 @@ export const CARRIERS = {
   mondial_relay: { name: 'Mondial Relay', code: 100304, postalCode: 'required' },
   chronopost: { name: 'Chronopost', code: 100273 },
   colissimo: { name: 'Colissimo (La Poste)', code: 6051 },
-  asendia: { name: 'Asendia', code: 100029 },
+  asendia: { name: 'Asendia', code: 100029, postalCode: 'optional' },
   tnt_fr: { name: 'TNT', code: 100241 },
   geodis: { name: 'Geodis', code: 100356, postalCode: 'optional' },
   gls_fr: { name: 'GLS', code: 101272, postalCode: 'optional' },

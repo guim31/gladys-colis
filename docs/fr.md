@@ -19,7 +19,7 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
   suivi, code postal de livraison, transporteur et nom (« Chaussures de course »). L'action « Suivre un colis » de la
   configuration ou d'une scène en ajoute aussi, depuis l'objet d'un mail par exemple.
 - Le transporteur est reconnu tout seul d'après le numéro, ou choisi dans une liste. Le code postal est **obligatoire
-  pour Mondial Relay** et aide GLS, DPD, Colis Privé, Geodis, DHL Paket et Bpost.
+  pour Mondial Relay** et aide GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket et Bpost.
 - Deux sources, chacune activée par sa clé gratuite :
   - **DHL**, par son API officielle, pour les numéros DHL et Deutsche Post ;
   - **17TRACK** pour tout le reste : il reconnaît le transporteur et rassemble les étapes de tous les transporteurs

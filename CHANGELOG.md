@@ -14,8 +14,8 @@ the notes of the version's GitHub Release.
 
 - "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers first:
   Vinted Go, Relais Colis, Colis Privé, Mondial Relay, Chronopost, Colissimo, Asendia, TNT, Geodis; then GLS, DPD,
-  DHL Paket, Hermes, Bpost, Correos; then Amazon, UPS, FedEx, DHL Express) and name. The postal code and carrier are
-  sent to 17TRACK, which needs them for Mondial Relay. A number 17TRACK already knew gets the chosen carrier too. The
+  DHL Paket, Hermes, Bpost, Correos; then Amazon, UPS, FedEx, DHL Express) and name. The carrier is sent to 17TRACK,
+  with the postal code for the carriers that take one (required by Mondial Relay). A number 17TRACK already knew gets the chosen carrier too. The
   answer says when no key is set yet or no source can read the number.
 - "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form pre-filled
   with its current values; a new carrier alone is changed on the 17TRACK registration (`changecarrier`), a new postal

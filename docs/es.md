@@ -20,7 +20,7 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
   código postal de entrega, transportista y nombre («Zapatillas de correr»). La acción «Seguir un paquete» de la
   configuración o de una escena también añade uno, por ejemplo desde el asunto de un correo.
 - El transportista se reconoce por el número o se elige en una lista. El código postal es **obligatorio para Mondial
-  Relay** y ayuda a GLS, DPD, Colis Privé, Geodis, DHL Paket y Bpost.
+  Relay** y ayuda a GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket y Bpost.
 - Dos fuentes, cada una activada por su clave gratuita:
   - **DHL**, por su API oficial, para los números de DHL y Deutsche Post;
   - **17TRACK** para todo lo demás: reconoce el transportista y reúne los pasos de todos los transportistas del

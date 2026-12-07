@@ -20,7 +20,7 @@ This integration is not affiliated with the carriers or 17TRACK.
   delivery postal code, carrier and name ("Running shoes"). The "Track a parcel" action of the configuration or of a
   scene adds one too, from the subject of a mail for instance.
 - The carrier is recognized from the number, or chosen in a list. The postal code is **required for Mondial Relay**
-  and helps GLS, DPD, Colis Privé, Geodis, DHL Paket and Bpost.
+  and helps GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket and Bpost.
 - Two sources, each enabled by its free key:
   - **DHL**, through its official API, for DHL and Deutsche Post numbers;
   - **17TRACK** for everything else: it recognizes the carrier and gathers the events of every carrier on the way
