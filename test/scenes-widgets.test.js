@@ -284,12 +284,35 @@ test('Edit keeps the status: the scene trigger of the status does not fire again
     await act(EDIT_ACTION, { name: 'Shoes', ...values }, { parcel: NUMBERS.outForDelivery });
     assert.equal(w.tracker.parcels.get(NUMBERS.outForDelivery).status, 'out_for_delivery');
   };
-  await edit({ carrier: 'chronopost' }); // changecarrier
-  await edit({ carrier: 'chronopost', postal_code: '31000' }); // registered again
+  await edit({ carrier: 'colis_prive' }); // changecarrier
+  await edit({ carrier: 'colis_prive', postal_code: '31000' }); // registered again
   assert.ok(w.api.requests.some((r) => r.endpoint === 'changecarrier'));
   assert.ok(w.api.requests.some((r) => r.endpoint === 'deletetrack'));
   await after(w, 60 * 60_000);
   assert.equal(fired().length, 1);
+});
+
+test('Edit: a postal code 17TRACK does not get registers nothing again', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
+  await track(w, NUMBERS.inTransit, 'Shoes');
+  const onSeventeen = () =>
+    w.api.requests
+      .filter((r) => ['register', 'deletetrack', 'changecarrier'].includes(r.endpoint))
+      .map((r) => r.endpoint);
+  const before = onSeventeen().length;
+  const edit = async (values) => {
+    await act(CHOOSE_ACTION, { parcel: NUMBERS.inTransit });
+    return act(EDIT_ACTION, { name: 'Shoes', ...values }, { parcel: NUMBERS.inTransit });
+  };
+  const ack = await edit({ postal_code: '31000' }); // automatic detection
+  assert.match(JSON.stringify(ack.data), /Shoes modifié/);
+  assert.equal(w.tracker.parcels.get(NUMBERS.inTransit).postalCode, '31000');
+  await edit({ carrier: 'chronopost', postal_code: '31000' }); // the carrier only
+  await edit({ carrier: 'chronopost', postal_code: '75001' }); // Chronopost takes none
+  await edit({ carrier: 'chronopost' });
+  assert.deepEqual(onSeventeen().slice(before), ['changecarrier']);
+  assert.equal(w.tracker.parcels.get(NUMBERS.inTransit).postalCode, null);
 });
 
 test('the widget is refreshed when a parcel changes', async (t) => {

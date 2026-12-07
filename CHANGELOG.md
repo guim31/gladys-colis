@@ -19,7 +19,7 @@ the notes of the version's GitHub Release.
   answer says when no key is set yet or no source can read the number.
 - "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form pre-filled
   with its current values; a new carrier alone is changed on the 17TRACK registration (`changecarrier`), a new postal
-  code registers the parcel again. Its "Stop tracking this parcel" box deletes it; the parcel chosen is forgotten
+  code registers the parcel again only for a carrier that takes one (otherwise it is just kept for the form). Its "Stop tracking this parcel" box deletes it; the parcel chosen is forgotten
   after another action is sent, or after 3 minutes when the form is closed without being sent.
 - "Tracking summary" widget setting (on by default): four tiles counting the parcels delivered, to pick up, out for
   delivery or in transit, coloured like the list's badges.

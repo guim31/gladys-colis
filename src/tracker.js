@@ -106,6 +106,9 @@ const cleanName = (value) => cleanText(value, MAX_NAME);
 const isDate = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value));
 const finite = (value) => (Number.isFinite(value) ? value : null);
 const utcDay = (time) => new Date(time).toISOString().slice(0, 10);
+// The postal code 17TRACK gets: only for a chosen carrier that takes one, it
+// has no use for it in automatic detection or for the others.
+const paramOf = (carrierKey, postalCode) => (CARRIERS[carrierKey]?.postalCode ? postalCode : null);
 
 const restoreEvent = (event) =>
   event && typeof event.text === 'string' && event.text
@@ -531,9 +534,7 @@ export class Tracker {
           batch.map((parcel) => ({
             number: parcel.number,
             carrier: CARRIERS[parcel.carrierKey]?.code,
-            // Only for a chosen carrier that takes one: 17TRACK has no use for
-            // it in automatic detection or for the others.
-            param: CARRIERS[parcel.carrierKey]?.postalCode ? parcel.postalCode : null,
+            param: paramOf(parcel.carrierKey, parcel.postalCode),
           })),
           options,
         );
@@ -977,8 +978,11 @@ export class Tracker {
         logger.info(`Parcel ${number} renamed ${name}`);
         await this.afterChange();
       }
-      if (await this.setCarrier(existing, carrierKey, postalCode)) {
+      const { changed, read } = await this.setCarrier(existing, carrierKey, postalCode);
+      if (read) {
         await this.runCycleNow({ only: new Set([number]) });
+      }
+      if (changed) {
         await this.afterChange();
       }
       return { parcel: existing, isNew: false };
@@ -1032,28 +1036,38 @@ export class Tracker {
 
   /**
    * Sets exactly this carrier (null = detection) and postal code (null = none).
-   * A parcel already registered on 17TRACK is registered again: 17TRACK keeps
-   * the first registration otherwise.
-   * @returns {Promise<boolean>} true when the parcel must be read again
+   * A parcel already registered on 17TRACK is registered again when what
+   * 17TRACK got changes: it keeps the first registration otherwise.
+   * @returns {Promise<{ changed: boolean, read: boolean }>} changed: something
+   *   to save; read: the parcel must be read again
    */
   async applyCarrier(parcel, carrierKey, postalCode) {
     if (carrierKey === parcel.carrierKey && postalCode === parcel.postalCode) {
-      return false;
+      return { changed: false, read: false };
+    }
+    const sameParam =
+      paramOf(carrierKey, postalCode) === paramOf(parcel.carrierKey, parcel.postalCode);
+    // Only a postal code 17TRACK never gets (automatic detection, a carrier
+    // that takes none): kept for the form, nothing registered again.
+    if (carrierKey === parcel.carrierKey && sameParam) {
+      parcel.postalCode = postalCode;
+      logger.info(`${parcel.name}: postal code ${postalCode ? 'kept' : 'removed'}, not sent`);
+      return { changed: true, read: false };
     }
     // Only the carrier changes: 17TRACK changes it on the registration (no
-    // quota). A postal code added, changed or removed, a return to detection
+    // quota). A postal code sent, changed or removed, a return to detection
     // or a refused change: deleted and registered again (one quota unit).
     if (
-      postalCode === parcel.postalCode &&
+      sameParam &&
       carrierKey !== null &&
       parcel.registered &&
       (await this.changeCarrierOnSeventeen(parcel, CARRIERS[carrierKey].code))
     ) {
       // The status stays (a reset would fire its scene trigger again): the
       // parcel is only read at once.
-      Object.assign(parcel, { carrierKey, checkedAt: null });
+      Object.assign(parcel, { carrierKey, postalCode, checkedAt: null });
       logger.info(`${parcel.name}: carrier changed to ${carrierKey}`);
-      return true;
+      return { changed: true, read: true };
     }
     if (parcel.registered && this.usable(SOURCES.SEVENTEEN)) {
       try {
@@ -1079,7 +1093,7 @@ export class Tracker {
     logger.info(
       `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,
     );
-    return true;
+    return { changed: true, read: true };
   }
 
   /**
@@ -1216,12 +1230,12 @@ export class Tracker {
       parcel.name = name;
       logger.info(`Parcel ${parcel.number} renamed ${name}`);
     }
-    const reread = await this.applyCarrier(parcel, carrierKey, postalCode);
+    const { changed, read } = await this.applyCarrier(parcel, carrierKey, postalCode);
     this.forgetEditing();
-    if (!renamed && !reread) {
+    if (!renamed && !changed) {
       return inAllLanguages((l) => MESSAGES[l].nothingToEdit({ name: parcel.name }));
     }
-    if (reread) {
+    if (read) {
       await this.runCycleNow({ only: new Set([parcel.number]) });
     }
     await this.afterChange();
