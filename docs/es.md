@@ -161,7 +161,7 @@ activar.
   estado, transportista y «Paquete nuevo» (1 o 0).
 - **Dejar de seguir un paquete**: por su nombre o su número. Resultado «Quitado»: 1, o 0 si ningún paquete coincide.
 - **Leer mis paquetes**: una frase como «Tiene 2 paquetes en curso: Zapatillas, en reparto hoy; Libro, esperando su
-  recogida.», y los números de paquetes en curso, en reparto, para recoger y con un problema.
+  recogida.», y los números de paquetes en curso, en reparto, para recoger, con un problema y entregados.
 
 ## Ejemplos de escenas
 

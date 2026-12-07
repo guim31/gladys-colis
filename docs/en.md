@@ -158,7 +158,8 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
   parcel" (1 or 0).
 - **Stop tracking a parcel**: by its name or number. Result "Removed": 1, or 0 when no parcel matches.
 - **Read my parcels**: a sentence such as "You have 2 parcels on the way: Shoes, out for delivery today; Book,
-  waiting to be picked up.", and the numbers of parcels on the way, out for delivery, to pick up and with a problem.
+  waiting to be picked up.", and the numbers of parcels on the way, out for delivery, to pick up, with a problem and
+  delivered.
 
 ## Scene examples
 

@@ -788,7 +788,7 @@ export class Tracker {
     return new Set((this.gladys.devices ?? []).map((device) => device.external_id));
   }
 
-  /** The four counters of the "Parcel tracking" device. */
+  /** The five counters of the "Parcel tracking" device. */
   summaryStates() {
     const ids = deviceIds(this.gladys);
     return Object.entries(this.counts()).map(([key, state]) => ({

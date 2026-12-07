@@ -162,7 +162,8 @@ relance pas.
 - **Arrêter de suivre un colis** : par son nom ou son numéro. Résultat « Retiré » : 1, ou 0 si aucun colis ne
   correspond.
 - **Lire l'état de mes colis** : une phrase comme « Vous avez 2 colis en cours : Chaussures, en cours de livraison
-  aujourd'hui ; Livre, à retirer. », et les nombres de colis en cours, en livraison, à retirer et en difficulté.
+  aujourd'hui ; Livre, à retirer. », et les nombres de colis en cours, en livraison, à retirer, en difficulté et
+  livrés.
 
 ## Exemples de scènes
 

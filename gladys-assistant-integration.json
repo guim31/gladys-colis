@@ -754,6 +754,16 @@
             "de": "Mit Problem",
             "es": "Con un problema"
           }
+        },
+        {
+          "key": "delivered",
+          "type": "number",
+          "label": {
+            "en": "Delivered",
+            "fr": "Livrés",
+            "de": "Zugestellt",
+            "es": "Entregados"
+          }
         }
       ]
     }

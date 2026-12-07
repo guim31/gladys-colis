@@ -27,6 +27,7 @@ the notes of the version's GitHub Release.
 - A parcel whose carrier 17TRACK cannot recognize says so on its card ("Not recognized"), with a pointer to "Edit"
   to choose the carrier, instead of "Not found yet" for a day.
 - The widget shows the carrier next to each parcel.
+- "Read my parcels" also gives the number of delivered parcels, like the device's "Delivered" counter.
 - The forms, tiles, status line and answers of the widget exist in English, French, German and Spanish.
 
 ### Changed

@@ -165,7 +165,7 @@ Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der 
   Zusteller und „Neue Sendung“ (1 oder 0).
 - **Sendung nicht mehr verfolgen**: nach Name oder Nummer. Ergebnis „Entfernt“: 1, oder 0, wenn keine Sendung passt.
 - **Meine Sendungen lesen**: ein Satz wie „Du hast 2 Sendungen unterwegs: Schuhe, heute in Zustellung; Buch,
-  abholbereit.“ und die Zahl der Sendungen unterwegs, in Zustellung, abholbereit und mit Problem.
+  abholbereit.“ und die Zahl der Sendungen unterwegs, in Zustellung, abholbereit, mit Problem und zugestellt.
 
 ## Szenenbeispiele
 
