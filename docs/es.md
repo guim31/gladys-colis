@@ -99,7 +99,7 @@ paquetes» en el idioma elegido, y sus contadores son de solo lectura y con hist
 | En reparto    | Los paquetes que el repartidor trae hoy                                                                  |
 | Para recoger  | Los paquetes que esperan en un punto de recogida o un casillero                                          |
 | Problemas     | Los paquetes retenidos (entrega fallida, aduana, retraso…)                                               |
-| Entregado     | Los paquetes entregados que siguen en la lista, hasta su archivo                                         |
+| Entregados    | Los paquetes entregados que siguen en la lista, hasta su archivo                                         |
 
 Estos contadores sirven en las escenas, en el panel y en el historial. Los nombres toman el idioma elegido al crear el
 dispositivo.

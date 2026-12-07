@@ -100,7 +100,7 @@ dans la langue choisie, et ses compteurs, en lecture seule et historisés :
 | En livraison | Les colis que le livreur apporte aujourd'hui                                              |
 | À retirer    | Les colis qui attendent en point relais ou en consigne                                    |
 | Problèmes    | Les colis en difficulté (livraison manquée, douane, retard…)                              |
-| Livré        | Les colis livrés encore dans la liste, jusqu'à leur archivage                             |
+| Livrés       | Les colis livrés encore dans la liste, jusqu'à leur archivage                             |
 
 Ces compteurs servent dans les scènes, sur le tableau de bord et dans l'historique. Les noms prennent la langue
 choisie au moment de la création de l'appareil.

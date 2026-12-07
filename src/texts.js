@@ -32,7 +32,7 @@ export const NAMES = {
     out_for_delivery: 'En livraison',
     awaiting_pickup: 'À retirer',
     problems: 'Problèmes',
-    delivered: 'Livré',
+    delivered: 'Livrés',
   },
   de: {
     in_progress: 'Nicht zugestellt',
@@ -46,7 +46,7 @@ export const NAMES = {
     out_for_delivery: 'En reparto',
     awaiting_pickup: 'Para recoger',
     problems: 'Problemas',
-    delivered: 'Entregado',
+    delivered: 'Entregados',
   },
 };
 
