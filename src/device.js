@@ -1,8 +1,8 @@
 // -----------------------------------------------------------------------------
-// One Gladys device, "Parcel tracking", with five counters of the tracked parcels: on
-// the way, out for delivery, to pick up, with a problem, delivered (still in the
-// list). What scenes use, and never anything to delete by hand (decided with the
-// maintainer, 2026-12-05).
+// One Gladys device, "Parcel tracking", with five counters of the tracked parcels: not
+// delivered (the total, which includes the next three), out for delivery, to pick
+// up, with a problem, delivered (still in the list). What scenes use, and never
+// anything to delete by hand (decided with the maintainer, 2026-12-05).
 //
 // External id: `gladys.externalIds('summary', 'parcels')`, forever.
 // Up to 1.0.x, every parcel had a device of its own

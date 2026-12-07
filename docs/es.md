@@ -27,7 +27,7 @@ Esta integración no está afiliada a los transportistas ni a 17TRACK.
     trayecto en una sola cronología.
 - El estado es **el mismo para todos los transportistas**: registrado, en tránsito, en reparto, para recoger,
   problema, entregado. El texto original del transportista sigue visible en el detalle.
-- Un solo dispositivo, **«Seguimiento de paquetes»**, cuenta sus paquetes: en curso, en reparto, para recoger, con un
+- Un solo dispositivo, **«Seguimiento de paquetes»**, cuenta sus paquetes: no entregados, en reparto, para recoger, con un
   problema y entregados. Nada que crear ni que borrar paquete por paquete.
 - Tres disparadores de escena (en reparto, entregado, paquete que requiere su atención) y tres acciones de escena
   (seguir un paquete, dejar de seguir un paquete, leer mis paquetes).
@@ -93,13 +93,13 @@ La integración lee cada paquete a un ritmo que sigue su estado, sin superar nun
 Un solo dispositivo, que se crea una vez en la pestaña **Descubrir** de la integración. Se llama «Seguimiento de
 paquetes» en el idioma elegido, y sus contadores son de solo lectura y con historial:
 
-| Contador     | Qué cuenta                                                       |
-| ------------ | ---------------------------------------------------------------- |
-| En curso     | Los paquetes aún no entregados                                   |
-| En reparto   | Los paquetes que el repartidor trae hoy                          |
-| Para recoger | Los paquetes que esperan en un punto de recogida o un casillero  |
-| Problemas    | Los paquetes retenidos (entrega fallida, aduana, retraso…)       |
-| Entregado    | Los paquetes entregados que siguen en la lista, hasta su archivo |
+| Contador      | Qué cuenta                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| No entregados | Todos los paquetes aún no entregados, incluidos los que están en reparto, para recoger o con un problema |
+| En reparto    | Los paquetes que el repartidor trae hoy                                                                  |
+| Para recoger  | Los paquetes que esperan en un punto de recogida o un casillero                                          |
+| Problemas     | Los paquetes retenidos (entrega fallida, aduana, retraso…)                                               |
+| Entregado     | Los paquetes entregados que siguen en la lista, hasta su archivo                                         |
 
 Estos contadores sirven en las escenas, en el panel y en el historial. Los nombres toman el idioma elegido al crear el
 dispositivo.

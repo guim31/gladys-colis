@@ -26,7 +26,7 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
     du trajet en une seule chronologie.
 - Le statut est **le même pour tous les transporteurs** : annoncé, en transit, en livraison, à retirer, problème,
   livré. Le texte d'origine du transporteur reste visible dans le détail.
-- Un seul appareil, **« Suivi des colis »**, compte vos colis : en cours, en livraison, à retirer, en difficulté et
+- Un seul appareil, **« Suivi des colis »**, compte vos colis : non livrés, en livraison, à retirer, en difficulté et
   livrés. Rien à créer ni à supprimer colis par colis.
 - Trois déclencheurs de scène (en cours de livraison, livré, colis qui demande votre attention) et trois actions de
   scène (suivre un colis, arrêter de suivre un colis, lire l'état de mes colis).
@@ -94,13 +94,13 @@ L'intégration lit chaque colis à un rythme qui suit son statut, sans jamais d�
 Un seul appareil, à créer une fois dans l'onglet **Découverte** de l'intégration. Il porte le nom « Suivi des colis »
 dans la langue choisie, et ses compteurs, en lecture seule et historisés :
 
-| Compteur     | Ce qu'il compte                                               |
-| ------------ | ------------------------------------------------------------- |
-| En cours     | Les colis pas encore livrés                                   |
-| En livraison | Les colis que le livreur apporte aujourd'hui                  |
-| À retirer    | Les colis qui attendent en point relais ou en consigne        |
-| Problèmes    | Les colis en difficulté (livraison manquée, douane, retard…)  |
-| Livré        | Les colis livrés encore dans la liste, jusqu'à leur archivage |
+| Compteur     | Ce qu'il compte                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------- |
+| Non livrés   | Tous les colis pas encore livrés, y compris ceux en livraison, à retirer ou en difficulté |
+| En livraison | Les colis que le livreur apporte aujourd'hui                                              |
+| À retirer    | Les colis qui attendent en point relais ou en consigne                                    |
+| Problèmes    | Les colis en difficulté (livraison manquée, douane, retard…)                              |
+| Livré        | Les colis livrés encore dans la liste, jusqu'à leur archivage                             |
 
 Ces compteurs servent dans les scènes, sur le tableau de bord et dans l'historique. Les noms prennent la langue
 choisie au moment de la création de l'appareil.

@@ -32,7 +32,7 @@ the notes of the version's GitHub Release.
 
 ### Changed
 
-- One "Parcel tracking" device (« Suivi des colis ») with five counters (on the way, out for delivery, to pick up,
+- One "Parcel tracking" device (« Suivi des colis ») with five counters (not delivered, out for delivery, to pick up,
   problems, delivered) replaces the device per parcel: nothing to create or delete parcel by parcel. The devices of
   earlier versions stay in Gladys without new states: delete them from their page.
 - The scene triggers lose their "Parcel" filter (it listed the devices of the parcels): a scene that used it now

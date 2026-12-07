@@ -27,7 +27,7 @@ Diese Integration ist weder mit den Zustellern noch mit 17TRACK verbunden.
     einem einzigen Verlauf zusammen.
 - Der Status ist **für alle Zusteller gleich**: angekündigt, unterwegs, in Zustellung, abholbereit, Problem,
   zugestellt. Der Originaltext des Zustellers bleibt in den Details sichtbar.
-- Ein einziges Gerät, **„Sendungsverfolgung“**, zählt deine Sendungen: unterwegs, in Zustellung, abholbereit, mit
+- Ein einziges Gerät, **„Sendungsverfolgung“**, zählt deine Sendungen: nicht zugestellt, in Zustellung, abholbereit, mit
   Problem und zugestellt. Nichts pro Sendung anzulegen oder zu löschen.
 - Drei Szenen-Auslöser (in Zustellung, zugestellt, Sendung braucht dich) und drei Szenen-Aktionen (Sendung verfolgen,
   Sendung nicht mehr verfolgen, meine Sendungen lesen).
@@ -96,13 +96,13 @@ Die Integration liest jede Sendung in einem Takt, der ihrem Status folgt, ohne j
 Ein einziges Gerät, einmal im Tab **Entdecken** der Integration anzulegen. Es heißt „Sendungsverfolgung“ in der
 gewählten Sprache, und seine Zähler sind schreibgeschützt und mit Verlauf:
 
-| Zähler        | Was er zählt                                                                 |
-| ------------- | ---------------------------------------------------------------------------- |
-| Unterwegs     | Die noch nicht zugestellten Sendungen                                        |
-| In Zustellung | Die Sendungen, die der Fahrer heute bringt                                   |
-| Abholbereit   | Die Sendungen, die an einer Abholstelle oder Packstation warten              |
-| Probleme      | Die aufgehaltenen Sendungen (Zustellung gescheitert, Zoll, Verspätung…)      |
-| Zugestellt    | Die zugestellten Sendungen, die noch in der Liste sind, bis zur Archivierung |
+| Zähler           | Was er zählt                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Nicht zugestellt | Alle noch nicht zugestellten Sendungen, auch die in Zustellung, abholbereiten oder mit Problem |
+| In Zustellung    | Die Sendungen, die der Fahrer heute bringt                                                     |
+| Abholbereit      | Die Sendungen, die an einer Abholstelle oder Packstation warten                                |
+| Probleme         | Die aufgehaltenen Sendungen (Zustellung gescheitert, Zoll, Verspätung…)                        |
+| Zugestellt       | Die zugestellten Sendungen, die noch in der Liste sind, bis zur Archivierung                   |
 
 Diese Zähler dienen in Szenen, auf dem Dashboard und im Verlauf. Die Namen nehmen die Sprache an, die beim Anlegen
 des Geräts gewählt ist.

@@ -21,28 +21,28 @@ export const DEVICE_NAMES = {
 
 export const NAMES = {
   en: {
-    in_progress: 'On the way',
+    in_progress: 'Not delivered',
     out_for_delivery: 'Out for delivery',
     awaiting_pickup: 'To pick up',
     problems: 'Problems',
     delivered: 'Delivered',
   },
   fr: {
-    in_progress: 'En cours',
+    in_progress: 'Non livrés',
     out_for_delivery: 'En livraison',
     awaiting_pickup: 'À retirer',
     problems: 'Problèmes',
     delivered: 'Livré',
   },
   de: {
-    in_progress: 'Unterwegs',
+    in_progress: 'Nicht zugestellt',
     out_for_delivery: 'In Zustellung',
     awaiting_pickup: 'Abholbereit',
     problems: 'Probleme',
     delivered: 'Zugestellt',
   },
   es: {
-    in_progress: 'En curso',
+    in_progress: 'No entregados',
     out_for_delivery: 'En reparto',
     awaiting_pickup: 'Para recoger',
     problems: 'Problemas',

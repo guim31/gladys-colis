@@ -27,7 +27,7 @@ This integration is not affiliated with the carriers or 17TRACK.
     into one timeline.
 - The status is **the same for every carrier**: registered, in transit, out for delivery, to pick up, problem,
   delivered. The carrier's own text stays visible in the details.
-- One device, **"Parcel tracking"**, counts your parcels: on the way, out for delivery, to pick up, with a problem and
+- One device, **"Parcel tracking"**, counts your parcels: not delivered, out for delivery, to pick up, with a problem and
   delivered. Nothing to create or delete parcel by parcel.
 - Three scene triggers (out for delivery, delivered, parcel that needs you) and three scene actions (track a parcel,
   stop tracking a parcel, read my parcels).
@@ -92,13 +92,13 @@ The integration reads each parcel at a pace that follows its status, never beyon
 One device, to create once in the **Discover** tab of the integration. It is named "Parcel tracking" in the chosen
 language, and its counters, read-only and kept in the history:
 
-| Counter          | What it counts                                                   |
-| ---------------- | ---------------------------------------------------------------- |
-| On the way       | The parcels not delivered yet                                    |
-| Out for delivery | The parcels the courier brings today                             |
-| To pick up       | The parcels waiting at a pickup point or a locker                |
-| Problems         | The parcels held up (failed delivery, customs, delay…)           |
-| Delivered        | The delivered parcels still in the list, until they are archived |
+| Counter          | What it counts                                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Not delivered    | Every parcel not delivered yet, including those out for delivery, to pick up or with a problem |
+| Out for delivery | The parcels the courier brings today                                                           |
+| To pick up       | The parcels waiting at a pickup point or a locker                                              |
+| Problems         | The parcels held up (failed delivery, customs, delay…)                                         |
+| Delivered        | The delivered parcels still in the list, until they are archived                               |
 
 These counters serve in scenes, on the dashboard and in the history. The names take the language chosen when the
 device is created.

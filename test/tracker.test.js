@@ -513,7 +513,7 @@ test('the language of the configuration names the device and its counters', asyn
   assert.equal(device.name, 'Sendungsverfolgung');
   assert.deepEqual(
     device.features.map((f) => f.name),
-    ['Unterwegs', 'In Zustellung', 'Abholbereit', 'Probleme', 'Zugestellt'],
+    ['Nicht zugestellt', 'In Zustellung', 'Abholbereit', 'Probleme', 'Zugestellt'],
   );
   assert.equal(w.api.requests.find((r) => r.host === 'api-eu.dhl.com').language, 'de');
 });

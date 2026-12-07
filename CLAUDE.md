@@ -273,10 +273,12 @@ rejected: [{ number, error: { code } }] } }`, refus global : `code` ≠ 0 et `da
   sait tout. Un colis que 17TRACK dit « DHL » est relu une fois chez DHL (`preferDhl`). Clé DHL refusée ou quota DHL
   épuisé : un nouveau numéro passe par 17TRACK.
 - **Un seul appareil, « Suivi des colis »** (choix de guim31, 05/12/2026), `externalIds('summary', 'parcels')`, figé :
-  cinq compteurs `counter-sensor/integer` (en cours, en livraison, à retirer, problèmes, livrés), 0 à `MAX_PARCELS`.
-  Jusqu'à la 1.0, un appareil par colis (`externalIds('parcel', numéro)`) : ces appareils restent dans Gladys sans
-  nouvel état (le SDK ne peut pas supprimer d'appareil), l'utilisateur les supprime. Le détail d'un colis se lit dans
-  le widget. Les déclencheurs n'ont plus de filtre « Colis » (il listait ces appareils).
+  cinq compteurs `counter-sensor/integer` (non livrés, en livraison, à retirer, problèmes, livrés), 0 à
+  `MAX_PARCELS`. « Non livrés » est le total et inclut les trois suivants : nommé « En cours » jusqu'au 07/12/2026,
+  il faisait croire à des colis comptés en plus. Jusqu'à la 1.0, un appareil par colis
+  (`externalIds('parcel', numéro)`) : ces appareils restent dans Gladys sans nouvel état (le SDK ne peut pas supprimer
+  d'appareil), l'utilisateur les supprime. Le détail d'un colis se lit dans le widget. Les déclencheurs n'ont plus de
+  filtre « Colis » (il listait ces appareils).
 - **Budget DHL** : compteur par jour UTC dans `/data` (240 au plus), et l'intervalle s'étire à
   `24 h × colis DHL / 200` pour laisser de la place aux lectures forcées.
 - **Aucune réponse réelle** n'a pu être relevée (proxy de la session : `api.17track.net`, `api-eu.dhl.com`,

@@ -18,7 +18,7 @@ the official La Poste API.
     17TRACK says DHL carries);
   - **17TRACK** (tracking API v2.2) for everything else: it detects the carrier from the number and merges the events
     of every carrier along the way into one timeline.
-- **One "Parcel tracking" device** whose counters (on the way, out for delivery, to pick up, with a problem,
+- **One "Parcel tracking" device** whose counters (not delivered, out for delivery, to pick up, with a problem,
   delivered) serve scenes, dashboards and history. The status is normalized across carriers (registered, in
   transit, out for delivery, to pick up, problem, delivered).
 - A **"My parcels" widget**, like a small parcel tracking app: add and edit parcels (carrier, delivery postal code
