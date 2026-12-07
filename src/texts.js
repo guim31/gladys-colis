@@ -250,7 +250,6 @@ export const MESSAGES = {
     tapEdit: ({ value }) => `Tap "${value}" to change it.`,
     nothingToEdit: ({ name }) => `Nothing to change for ${name}.`,
     edited: ({ name }) => `${name} changed.`,
-    needsGladys52: 'This form needs Gladys 5.2 or later.',
   },
   fr: {
     invalidNumber: ({ value }) =>
@@ -278,7 +277,6 @@ export const MESSAGES = {
     tapEdit: ({ value }) => `Touchez « ${value} » pour le modifier.`,
     nothingToEdit: ({ name }) => `Rien à modifier pour ${name}.`,
     edited: ({ name }) => `${name} modifié.`,
-    needsGladys52: 'Ce formulaire demande Gladys 5.2 ou plus.',
   },
   de: {
     invalidNumber: ({ value }) =>
@@ -306,7 +304,6 @@ export const MESSAGES = {
     tapEdit: ({ value }) => `Tippe auf „${value}“, um sie zu ändern.`,
     nothingToEdit: ({ name }) => `Nichts zu ändern bei ${name}.`,
     edited: ({ name }) => `${name} geändert.`,
-    needsGladys52: 'Dieses Formular braucht Gladys 5.2 oder neuer.',
   },
   es: {
     invalidNumber: ({ value }) =>
@@ -334,7 +331,6 @@ export const MESSAGES = {
     tapEdit: ({ value }) => `Toque «${value}» para modificarlo.`,
     nothingToEdit: ({ name }) => `Nada que modificar en ${name}.`,
     edited: ({ name }) => `${name} modificado.`,
-    needsGladys52: 'Este formulario necesita Gladys 5.2 o posterior.',
   },
 };
 

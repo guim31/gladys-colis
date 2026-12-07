@@ -39,6 +39,11 @@ the notes of the version's GitHub Release.
   adding the number again brings one back with its history, without spending 17TRACK quota.
 - Gladys 5.2.0 or later (widget forms).
 
+### Fixed
+
+- A refused action (a number that is no tracking number, an unknown parcel, a refused key, 10 parcels already
+  tracked, a postal code missing) shows in red with its explanation, no longer as a success.
+
 ## [1.0.1] - 2026-10-15
 
 ### Added

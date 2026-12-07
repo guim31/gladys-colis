@@ -93,7 +93,7 @@ const DHL_CARRIER = /\bDHL\b|Deutsche Post/i;
 /** The same message in the four languages, each rendered in its own. */
 export const inAllLanguages = (render) => Object.fromEntries(LANGS.map((l) => [l, render(l)]));
 
-/** A mistake of the user: answered in the action, not thrown as a failure. */
+/** A mistake of the user: the action fails with this explanation, in every language. */
 export class UserError extends Error {
   constructor(messages) {
     super(messages.en);
@@ -1082,7 +1082,6 @@ export class Tracker {
     return true;
   }
 
-  /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
   /**
    * A number 17TRACK already knew (added earlier without a carrier, or on its
    * website) keeps that registration, without the carrier the user chose:
@@ -1096,6 +1095,7 @@ export class Tracker {
     }
   }
 
+  /** @returns {Promise<boolean>} true when 17TRACK changed the carrier */
   async changeCarrierOnSeventeen(parcel, code) {
     if (!this.usable(SOURCES.SEVENTEEN)) {
       return false;

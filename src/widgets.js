@@ -17,7 +17,6 @@ import {
   editLabel,
   ERRORS,
   HIDDEN_PHRASES,
-  MESSAGES,
   pick,
   STATUS_LABELS,
   WIDGET_PHRASES,
@@ -25,7 +24,7 @@ import {
 } from './texts.js';
 import { AUTO, CARRIERS, carrierKeys } from './carriers.js';
 import { DISPLAY_ORDER } from './status.js';
-import { inAllLanguages, WIDGET_KEY } from './tracker.js';
+import { WIDGET_KEY } from './tracker.js';
 
 const LANGS = ['en', 'fr', 'de', 'es'];
 
@@ -373,10 +372,6 @@ export const WIDGETS = {
       };
       if (!handlers[actionKey]) {
         return undefined;
-      }
-      if (!values) {
-        // A core older than 5.2 runs the button without its form.
-        return inAllLanguages((l) => MESSAGES[l].needsGladys52);
       }
       return handlers[actionKey]();
     },

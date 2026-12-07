@@ -224,7 +224,9 @@ test('the Add form: Mondial Relay needs the postal code, sent to 17TRACK with th
     ['auto', 'vinted_go', 'relais_colis', 'colis_prive', 'mondial_relay'],
   );
   const refused = await add({ number: '48213067', carrier: 'mondial_relay' });
-  assert.match(JSON.stringify(refused.data), /Mondial Relay demande le code postal/);
+  // Refused, in red: a widget action shows its error as text, in the configured language.
+  assert.equal(refused.success, false);
+  assert.match(refused.error, /^Mondial Relay demande le code postal/);
   const ack = await add({
     number: '48213067',
     postal_code: '31000',
@@ -312,7 +314,8 @@ test('Add only adds; Edit is a choice then a pre-filled form; Delete', async (t)
   };
   await act(ADD_ACTION, { number: '48213067', postal_code: '31000', carrier: 'mondial_relay' });
   const twice = await act(ADD_ACTION, { number: '48213067', name: 'Autre' });
-  assert.match(JSON.stringify(twice.data), /déjà suivi : utilisez « Modifier »/);
+  assert.equal(twice.success, false);
+  assert.match(twice.error, /déjà suivi : utilisez « Modifier »/);
   let widget = await content();
   assert.equal(listOf(widget).items[0].title, '48213067 · Mondial Relay');
   const keys = () => widget.components.filter((c) => c.type === 'button').map((c) => c.action.key);

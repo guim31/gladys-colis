@@ -216,7 +216,6 @@ export async function getTrackInfo(numbers, options) {
   return { accepted, rejected: rejectedOf(data) };
 }
 
-/** Forgets numbers on the 17TRACK account (free). */
 /**
  * Changes the carrier of registered numbers, keeping their registration (the
  * docs mention no quota for it). Refused after 5 changes, for a stopped
@@ -237,6 +236,7 @@ export async function changeCarrier(items, options) {
   return { accepted, rejected: rejectedOf(data) };
 }
 
+/** Forgets numbers on the 17TRACK account (free). */
 export async function deleteTrack(numbers, options) {
   await call(
     'deletetrack',

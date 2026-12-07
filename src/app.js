@@ -8,23 +8,34 @@ import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
 import { SCENE_ACTIONS } from './scenes.js';
 import { Store } from './store.js';
-import { CONNECTION } from './texts.js';
+import { CONNECTION, pick } from './texts.js';
 import { Tracker } from './tracker.js';
 import { WIDGETS } from './widgets.js';
 
 const logger = createLogger({ name: 'colis-app' });
 
-// A configuration action displays what it resolves, in the user's language,
-// while a thrown error shows a single string: the mistakes of the user (an
-// invalid number, an unknown parcel) are answered, not thrown.
-const answered =
-  (fn) =>
+/** A refused action, its message a multi-language object (as resolved values are). */
+export class ActionFailure extends Error {
+  constructor(text) {
+    super(typeof text === 'string' ? text : text.en);
+    this.name = 'ActionFailure';
+    this.message = text;
+  }
+}
+
+// The mistakes of the user (an invalid number, an unknown parcel) fail the
+// action, shown in red with their explanation. The core 5.3 shows the error of
+// a configuration action in the user's language (a 422 carrying the object),
+// but the error of a widget action as plain text: there, the language of the
+// configuration.
+const refused =
+  (fn, language = null) =>
   async (...args) => {
     try {
       return await fn(...args);
     } catch (err) {
       if (err.messages) {
-        return err.messages;
+        throw new ActionFailure(language ? pick(err.messages, language()) : err.messages);
       }
       throw err;
     }
@@ -91,7 +102,7 @@ export function registerHandlers(gladys, options = {}) {
     refresh: () => tracker.refreshNow(),
   };
   for (const [key, handler] of Object.entries(actions)) {
-    gladys.onAction(key, whenReady(answered(handler)));
+    gladys.onAction(key, whenReady(refused(handler)));
   }
 
   for (const [key, handler] of Object.entries(SCENE_ACTIONS)) {
@@ -110,7 +121,10 @@ export function registerHandlers(gladys, options = {}) {
       gladys.onWidgetAction(
         key,
         whenReady(
-          answered((actionKey, params, extra) => widget.action(tracker, actionKey, params, extra)),
+          refused(
+            (actionKey, params, extra) => widget.action(tracker, actionKey, params, extra),
+            () => tracker.config.language,
+          ),
         ),
       );
     }

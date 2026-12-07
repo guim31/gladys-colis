@@ -441,15 +441,15 @@ test('track renames a parcel already tracked, untrack removes it from 17TRACK to
   assert.equal(w.tracker.parcels.size, 0);
   assert.equal(w.api.seventeenCalls('deletetrack', NUMBERS.inTransit), 1);
   const unknown = await w.fake.action('untrack_parcel', { parcel: 'nothing' });
-  assert.equal(unknown.success, true);
-  assert.match(unknown.data.message.en, /No tracked parcel/);
+  assert.equal(unknown.success, false);
+  assert.match(unknown.error.en, /No tracked parcel/);
 });
 
-test('an invalid number is answered, not thrown', async (t) => {
+test('an invalid number is refused with its explanation, in every language', async (t) => {
   const w = await world(t);
   const ack = await track(w, 'hello');
-  assert.equal(ack.success, true);
-  assert.match(ack.data.message.de, /ist keine Sendungsnummer/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.de, /ist keine Sendungsnummer/);
   assert.equal(w.tracker.parcels.size, 0);
 });
 
@@ -459,7 +459,8 @@ test(`${MAX_PARCELS} parcels at most`, async (t) => {
     await track(w, `XX${String(i).padStart(9, '0')}YY`);
   }
   const ack = await track(w, 'XX999999999YY');
-  assert.match(ack.data.message.en, /remove one first/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /remove one first/);
 });
 
 test(`beyond ${MAX_PARCELS} stored parcels (up to 1.0: 40), the delivered then the oldest are archived`, async (t) => {
@@ -501,7 +502,8 @@ test('"Read the parcels now" reads everything and reports the quotas', async (t)
 test('"Read the parcels now" without parcels checks both keys', async (t) => {
   const w = await world(t, { config: { dhl_key: 'bad-key' } });
   const ack = await w.fake.action('refresh', {});
-  assert.match(ack.data.message.en, /^No parcel on the way\. DHL refuses the API key/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /^No parcel on the way\. DHL refuses the API key/);
   assert.equal(w.api.seventeenCalls('getquota'), 1);
 });
 
