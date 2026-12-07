@@ -1047,7 +1047,9 @@ export class Tracker {
       parcel.registered &&
       (await this.changeCarrierOnSeventeen(parcel, CARRIERS[carrierKey].code))
     ) {
-      Object.assign(parcel, { carrierKey, status: 'pending' });
+      // The status stays (a reset would fire its scene trigger again): the
+      // parcel is only read at once.
+      Object.assign(parcel, { carrierKey, checkedAt: null });
       logger.info(`${parcel.name}: carrier changed to ${carrierKey}`);
       return true;
     }
@@ -1070,7 +1072,7 @@ export class Tracker {
       carrierUnknown: false,
       source: null,
       dhlTried: false,
-      status: 'pending',
+      checkedAt: null,
     });
     logger.info(
       `${parcel.name}: carrier ${carrierKey ?? 'auto'}, postal code ${postalCode ? 'given' : 'none'}`,

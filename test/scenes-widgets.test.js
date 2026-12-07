@@ -257,6 +257,25 @@ test('a number 17TRACK already knew gets the carrier chosen in the Add form', as
   assert.deepEqual(change.body, [{ number: 'TBA304512786000', carrier_new: 101001 }]);
 });
 
+test('Edit keeps the status: the scene trigger of the status does not fire again', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
+  await track(w, NUMBERS.outForDelivery, 'Shoes');
+  const fired = () => w.fake.sceneEvents.filter((e) => e.key === 'parcel_out_for_delivery');
+  assert.equal(fired().length, 1);
+  const edit = async (values) => {
+    await act(CHOOSE_ACTION, { parcel: NUMBERS.outForDelivery });
+    await act(EDIT_ACTION, { name: 'Shoes', ...values }, { parcel: NUMBERS.outForDelivery });
+    assert.equal(w.tracker.parcels.get(NUMBERS.outForDelivery).status, 'out_for_delivery');
+  };
+  await edit({ carrier: 'chronopost' }); // changecarrier
+  await edit({ carrier: 'chronopost', postal_code: '31000' }); // registered again
+  assert.ok(w.api.requests.some((r) => r.endpoint === 'changecarrier'));
+  assert.ok(w.api.requests.some((r) => r.endpoint === 'deletetrack'));
+  await after(w, 60 * 60_000);
+  assert.equal(fired().length, 1);
+});
+
 test('the widget is refreshed when a parcel changes', async (t) => {
   const w = await world(t);
   await track(w, NUMBERS.inTransit);
