@@ -34,7 +34,9 @@ the notes of the version's GitHub Release.
 - A tracking number typed in a form or an action needs one digit, no longer five: Geodis numbers have three. A
   number found in a text (a mail subject) still needs five.
 - 10 parcels tracked at most (the oldest delivered one makes room); the widget lists "to pick up" first, then
-  problems, out for delivery, in transit, announced and delivered, and sums up the parcels it cannot show.
+  problems, out for delivery, in transit, announced and delivered, and sums up the parcels it cannot show. Beyond 10
+  parcels kept by an earlier version (40 at most), the delivered ones, then the oldest, are archived at start-up:
+  adding the number again brings one back with its history, without spending 17TRACK quota.
 - Gladys 5.2.0 or later (widget forms).
 
 ## [1.0.1] - 2026-10-15

@@ -8,6 +8,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MAX_PARCELS } from '../src/device.js';
 import { CONNECTION } from '../src/texts.js';
 import { DHL_DAILY_BUDGET, HEARTBEAT_MS, TICK_MS } from '../src/tracker.js';
@@ -458,6 +460,31 @@ test(`${MAX_PARCELS} parcels at most`, async (t) => {
   }
   const ack = await track(w, 'XX999999999YY');
   assert.match(ack.data.message.en, /remove one first/);
+});
+
+test(`beyond ${MAX_PARCELS} stored parcels (up to 1.0: 40), the delivered then the oldest are archived`, async (t) => {
+  const day = 24 * 60 * 60_000;
+  const start = Date.parse('2026-10-01T08:00:00Z');
+  const parcels = Array.from({ length: MAX_PARCELS + 3 }, (_, i) => ({
+    number: `XX${String(i).padStart(9, '0')}YY`,
+    name: `Parcel ${i}`,
+    status: i === 7 ? 'delivered' : 'in_transit',
+    addedAt: start + i * day,
+  }));
+  const w = await world(t, {
+    saved: { parcels, archive: [] },
+    config: { dhl_key: '', seventeentrack_key: '' },
+  });
+  assert.equal(w.tracker.parcels.size, MAX_PARCELS);
+  assert.deepEqual(w.tracker.archive.map((entry) => entry.name).sort(), [
+    'Parcel 0',
+    'Parcel 1',
+    'Parcel 7',
+  ]);
+  await w.store.flush();
+  const stored = JSON.parse(readFileSync(join(w.dataDir, 'parcels.json'), 'utf8'));
+  assert.equal(stored.parcels.length, MAX_PARCELS);
+  assert.equal(stored.archive.length, 3);
 });
 
 test('"Read the parcels now" reads everything and reports the quotas', async (t) => {

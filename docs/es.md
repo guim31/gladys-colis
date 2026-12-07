@@ -212,7 +212,8 @@ activar.
 - Los textos de los pasos se quedan en el idioma del transportista.
 - Los disparadores siguen el ritmo de lectura y el de 17TRACK: «en reparto» puede llegar varias horas después de que
   el repartidor tome el paquete.
-- 10 paquetes seguidos como máximo.
+- 10 paquetes seguidos como máximo. Una actualización desde la 1.0 archiva los paquetes por encima de 10 (los
+  entregados, luego los más antiguos): añadir de nuevo el número devuelve uno con su historial.
 - UPS, FedEx y USPS también tienen API oficiales, pero piden una cuenta profesional y una autenticación OAuth: esos
   transportistas pasan por 17TRACK.
 - PostNL no está en la lista: 17TRACK le pide el país además del código postal. Los transportistas que exigen un

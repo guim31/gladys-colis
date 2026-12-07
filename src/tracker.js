@@ -192,15 +192,16 @@ export class Tracker {
     this.config = config;
     const saved = await this.store.load();
     const now = this.now();
-    for (const entry of Array.isArray(saved.parcels) ? saved.parcels : []) {
-      const number = normalizeNumber(entry?.number);
-      if (number && !this.parcels.has(number) && this.parcels.size < MAX_PARCELS) {
-        this.parcels.set(number, restore(entry, number, now));
-      }
-    }
     this.archive = (Array.isArray(saved.archive) ? saved.archive : [])
       .filter((entry) => normalizeNumber(entry?.number))
       .slice(0, MAX_ARCHIVE);
+    for (const entry of Array.isArray(saved.parcels) ? saved.parcels : []) {
+      const number = normalizeNumber(entry?.number);
+      if (number && !this.parcels.has(number)) {
+        this.parcels.set(number, restore(entry, number, now));
+      }
+    }
+    this.archiveBeyondLimit(now);
     if (saved.dhlUsage && typeof saved.dhlUsage.day === 'string') {
       this.dhlUsage = { day: saved.dhlUsage.day, count: finite(saved.dhlUsage.count) ?? 0 };
     }
@@ -745,6 +746,29 @@ export class Tracker {
       this.publishDevices();
     }
     return changed;
+  }
+
+  /**
+   * Up to 1.0, 40 parcels could be tracked: beyond MAX_PARCELS, the delivered
+   * ones leave first, then the oldest. They go to the archive, never lost:
+   * adding the number again brings one back with its history and its 17TRACK
+   * registration (no quota spent).
+   */
+  archiveBeyondLimit(now) {
+    const extra = this.parcels.size - MAX_PARCELS;
+    if (extra <= 0) {
+      return;
+    }
+    const leaving = [...this.parcels.values()]
+      .sort((a, b) => Number(this.isDone(b)) - Number(this.isDone(a)) || a.addedAt - b.addedAt)
+      .slice(0, extra);
+    for (const parcel of leaving) {
+      this.toArchive(parcel, now);
+    }
+    logger.info(
+      `${extra} parcel(s) archived, ${MAX_PARCELS} tracked at most: ${leaving.map((parcel) => parcel.name).join(', ')}`,
+    );
+    this.save();
   }
 
   toArchive(parcel, now) {

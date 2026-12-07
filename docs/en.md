@@ -206,7 +206,8 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
 - The texts of the events stay in the carrier's language.
 - The triggers follow the reading pace and that of 17TRACK: "out for delivery" can come several hours after the
   courier took the parcel.
-- 10 parcels tracked at most.
+- 10 parcels tracked at most. An update from 1.0 archives the parcels beyond 10 (the delivered ones, then the
+  oldest): adding the number again brings one back with its history.
 - UPS, FedEx and USPS have official APIs too, but they need a business account and OAuth authentication: those
   carriers go through 17TRACK.
 - PostNL is not in the list: 17TRACK asks it for the country besides the postal code. The carriers that require a

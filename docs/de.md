@@ -216,7 +216,8 @@ Ein Auslöser feuert einmal pro Statuswechsel: Ein Neustart von Gladys oder der 
 - Die Texte der Schritte bleiben in der Sprache des Zustellers.
 - Die Auslöser folgen dem Lesetakt und dem von 17TRACK: „in Zustellung“ kann mehrere Stunden nach der Übernahme durch
   den Fahrer kommen.
-- Höchstens 10 verfolgte Sendungen.
+- Höchstens 10 verfolgte Sendungen. Ein Update von 1.0 archiviert die Sendungen über 10 (die zugestellten, dann die
+  ältesten): Wenn du die Nummer erneut hinzufügst, kommt eine mit ihrem Verlauf zurück.
 - UPS, FedEx und USPS haben auch offizielle APIs, sie verlangen aber ein Geschäftskonto und eine
   OAuth-Authentifizierung: Diese Zusteller laufen über 17TRACK.
 - PostNL steht nicht in der Liste: 17TRACK verlangt dafür das Land zusätzlich zur Postleitzahl. Zusteller, die eine

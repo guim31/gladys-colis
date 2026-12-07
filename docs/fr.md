@@ -213,7 +213,8 @@ relance pas.
 - Les textes des étapes restent dans la langue du transporteur.
 - Les déclencheurs suivent le rythme de lecture et celui de 17TRACK : « en cours de livraison » peut arriver plusieurs
   heures après la prise en charge par le livreur.
-- 10 colis suivis au plus.
+- 10 colis suivis au plus. Une mise à jour depuis la 1.0 archive les colis au-delà de 10 (les livrés, puis les plus
+  anciens) : ajouter de nouveau le numéro en ramène un avec son historique.
 - UPS, FedEx et USPS ont aussi des API officielles, mais elles demandent un compte professionnel et une
   authentification OAuth : ces transporteurs passent par 17TRACK.
 - PostNL n'est pas dans la liste : 17TRACK lui demande le pays en plus du code postal. Les transporteurs qui exigent
