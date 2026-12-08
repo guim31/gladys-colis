@@ -23,7 +23,7 @@ export const FEATURES = ['status', 'event', 'location', 'event_date', 'carrier',
 export const EMPTY = '—';
 
 // Tracked parcels at most (and devices in the Discover tab).
-export const MAX_PARCELS = 40;
+export const MAX_PARCELS = 10;
 
 /** External ids of the device of one parcel and of its features. */
 export function deviceIds(gladys, number) {

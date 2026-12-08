@@ -29,9 +29,9 @@ export const FINAL_STATUSES = new Set(['delivered']);
 
 // Display order: what needs the user first.
 export const DISPLAY_ORDER = [
-  'out_for_delivery',
   'awaiting_pickup',
   'problem',
+  'out_for_delivery',
   'in_transit',
   'info_received',
   'not_found',

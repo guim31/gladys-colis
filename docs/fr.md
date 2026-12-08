@@ -1,12 +1,12 @@
 # Suivi de colis (17TRACK, DHL)
 
-Suivez dans Gladys vos colis de **tous les transporteurs**, en France comme à l'étranger : UPS, FedEx, USPS, DHL,
-Deutsche Post, GLS, DPD, Mondial Relay, Royal Mail, les postes du monde entier, les envois venus de Chine (Cainiao,
-YunExpress…) et plus de 3 000 autres, à la manière des applications de suivi de colis.
+Suivez dans Gladys vos colis de **tous les transporteurs**, en France comme à l'étranger : Mondial Relay, Colis Privé,
+Relais Colis, Vinted Go, GLS, DPD, UPS, FedEx, DHL, Deutsche Post, les postes du monde entier, les envois venus de
+Chine et plus de 3 000 autres, à la manière des applications de suivi de colis.
 
-> **Développée sans compte 17TRACK ni DHL** : vos retours sont les bienvenus sur le
-> [forum Gladys](https://community.gladysassistant.com/). Les réponses des deux API ont été simulées d'après leur
-> documentation.
+> **Développée sans compte 17TRACK ni DHL** : les réponses des deux API ont d'abord été simulées d'après leur
+> documentation. Le suivi par 17TRACK a depuis été testé sur un vrai compte (décembre 2026) ; DHL attend encore ses
+> premiers retours. Vos retours sont les bienvenus sur le [forum Gladys](https://community.gladysassistant.com/).
 
 Pour vos colis **La Poste, Colissimo et Chronopost**, préférez l'intégration
 [La Poste](https://github.com/guim31/gladys-laposte) (`guim31/gladys-laposte`), qui lit l'API officielle de La Poste.
@@ -15,24 +15,26 @@ Cette intégration n'est affiliée ni aux transporteurs ni à 17TRACK.
 
 ## Ce que fait l'intégration
 
-- Vous ajoutez un colis par son numéro de suivi, et un nom si vous voulez (« Chaussures de course »), depuis la
-  configuration ou depuis une scène. Le transporteur est reconnu tout seul d'après le numéro.
+- Vous ajoutez, modifiez et retirez vos colis **depuis le widget « Mes colis »** de votre tableau de bord : numéro de
+  suivi, code postal de livraison, transporteur et nom (« Chaussures de course »). L'action « Suivre un colis » de la
+  configuration ou d'une scène en ajoute aussi, depuis l'objet d'un mail par exemple.
+- Le transporteur est reconnu tout seul d'après le numéro, ou choisi dans une liste. Le code postal est **obligatoire
+  pour Mondial Relay** et aide GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket et Bpost.
 - Deux sources, chacune activée par sa clé gratuite :
   - **DHL**, par son API officielle, pour les numéros DHL et Deutsche Post ;
   - **17TRACK** pour tout le reste : il reconnaît le transporteur et rassemble les étapes de tous les transporteurs
-    du trajet (la poste chinoise puis La Poste, par exemple) en une seule chronologie.
+    du trajet en une seule chronologie.
+- Le statut est **le même pour tous les transporteurs** : annoncé, en transit, en livraison, à retirer, problème,
+  livré. Le texte d'origine du transporteur reste visible dans le détail.
 - Chaque colis devient un **appareil** dans Gladys : statut, dernière étape, lieu, date, transporteur et date de
   livraison prévue.
-- Le statut est **le même pour tous les transporteurs** : enregistré, en transit, en livraison, à retirer, problème,
-  livré. Le texte d'origine du transporteur (souvent en anglais ou en allemand) reste visible en détail.
-- Le widget « Mes colis » liste vos colis, ceux qui vous attendent en premier.
 - Trois déclencheurs de scène (en cours de livraison, livré, colis qui demande votre attention) et trois actions de
   scène (suivre un colis, arrêter de suivre un colis, lire l'état de mes colis).
-- Un colis livré est archivé tout seul au bout de 7 jours (réglable).
+- 10 colis suivis au plus. Un colis livré est archivé tout seul au bout de 7 jours (réglable).
 
 ## Prérequis
 
-- Gladys 5.1.0 ou plus récent, avec un accès à Internet.
+- Gladys 5.2.0 ou plus récent (les formulaires du widget), avec un accès à Internet.
 - Au moins une des deux clés, gratuites :
   - **17TRACK** (tous transporteurs) : créez un compte sur [api.17track.net](https://api.17track.net/en), puis
     copiez la clé dans **Settings → Security → Access key**. Si vous activez la liste blanche d'adresses IP, ajoutez-y
@@ -64,44 +66,50 @@ Les actions de la configuration :
 - **Relire les colis maintenant** : lit tout de suite chaque colis en cours, vérifie les clés, et indique le quota
   17TRACK restant et les requêtes DHL utilisées dans la journée.
 
+« Suivre un colis » n'a ni transporteur ni code postal : pour Mondial Relay, passez par le bouton « Ajouter » du widget.
+
 ## Quotas et rythme de lecture
 
 L'intégration lit chaque colis à un rythme qui suit son statut, sans jamais dépasser les offres gratuites :
 
-| Statut                      | Lecture               |
-| --------------------------- | --------------------- |
-| En livraison                | toutes les 15 minutes |
-| En transit, problème        | toutes les heures     |
-| À retirer, pas encore connu | toutes les 2 heures   |
-| Enregistré                  | toutes les 3 heures   |
-| Livré                       | plus jamais           |
+| Statut                      | Lecture                                                                           |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| Juste ajouté                | tout de suite, puis toutes les 15 minutes pendant 2 heures tant qu'il est inconnu |
+| En livraison                | toutes les 15 minutes                                                             |
+| En transit, problème        | toutes les heures                                                                 |
+| À retirer, pas encore connu | toutes les 2 heures                                                               |
+| Annoncé                     | toutes les 3 heures                                                               |
+| Livré                       | plus jamais                                                                       |
 
-- **DHL** : l'offre gratuite autorise 250 requêtes par jour et une toutes les 5 secondes. L'intégration s'arrête à
-  240 par jour, espace ses requêtes de 5 secondes, et ralentit le rythme quand beaucoup de colis DHL se partagent la
-  journée (20 colis DHL en transit : un peu plus de 2 heures entre deux lectures). Une fois les 240 requêtes faites,
-  les colis DHL attendent le lendemain (minuit UTC).
-- **17TRACK** : seul l'**enregistrement** d'un nouveau numéro consomme du quota, une fois par colis ; les lectures
+- **17TRACK** interroge lui-même les transporteurs : le premier résultat arrive quelques secondes après
+  l'enregistrement (parfois plus de 5 minutes), puis 17TRACK ne revient vers le transporteur que **toutes les 6 à
+  12 heures** (24 heures une fois livré). Un colis peut donc rester « Pas encore connu » plusieurs heures.
+- **Quota 17TRACK** : seul l'**enregistrement** d'un numéro consomme du quota, une fois par colis ; les lectures
   suivantes sont gratuites et groupées (40 numéros par requête, 3 requêtes par seconde au plus). L'offre gratuite
   donne un nombre limité d'enregistrements : selon le centre d'aide de 17TRACK, 200 numéros offerts une seule fois aux
-  comptes ouverts depuis janvier 2026 (100 par mois sur des comptes plus anciens). Vérifiez votre tableau de bord
-  17TRACK : l'action « Relire les colis maintenant » affiche ce qui reste. Un colis archivé puis suivi à nouveau ne
-  consomme rien.
-- 17TRACK lit lui-même les transporteurs de son côté : juste après l'enregistrement, il faut parfois quelques minutes
-  avant les premières étapes.
+  comptes ouverts depuis janvier 2026 (100 par mois sur des comptes plus anciens). L'action « Relire les colis
+  maintenant » affiche ce qui reste.
+- **« Modifier » et le quota** : changer seulement le transporteur est gratuit (17TRACK le change sur
+  l'enregistrement, 5 fois au plus). Ajouter, changer ou retirer le code postal, revenir à la détection automatique,
+  ou un changement de transporteur que 17TRACK refuse supprime le numéro chez 17TRACK et l'enregistre à nouveau :
+  **1 numéro du quota**.
+- **DHL** : l'offre gratuite autorise 250 requêtes par jour et une toutes les 5 secondes. L'intégration s'arrête à
+  240 par jour, espace ses requêtes de 5 secondes, et ralentit le rythme quand beaucoup de colis DHL se partagent la
+  journée. Une fois les 240 requêtes faites, les colis DHL attendent le lendemain (minuit UTC).
 
 ## Les appareils
 
 Un appareil par colis, nommé d'après le colis (« Chaussures de course (1Z999AA10123456784) »), à créer dans l'onglet
 **Découverte**. Ses fonctionnalités, toutes en lecture seule :
 
-| Fonctionnalité   | Contenu                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| Statut           | Pas encore lu, Pas encore connu, Enregistré, En transit, En livraison, À retirer, Problème, Livré |
-| Dernière étape   | Le texte du transporteur, tel qu'il l'envoie                                                      |
-| Lieu             | Le lieu de la dernière étape                                                                      |
-| Date de l'étape  | Date et heure de la dernière étape                                                                |
-| Transporteur     | UPS, DHL Paket, La Poste, Cainiao…                                                                |
-| Livraison prévue | La date annoncée par le transporteur, si elle existe                                              |
+| Fonctionnalité   | Contenu                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| Statut           | Pas encore lu, Pas encore connu, Annoncé, En transit, En livraison, À retirer, Problème, Livré |
+| Dernière étape   | Le texte du transporteur, tel qu'il l'envoie                                                   |
+| Lieu             | Le lieu de la dernière étape                                                                   |
+| Date de l'étape  | Date et heure de la dernière étape                                                             |
+| Transporteur     | UPS, DHL Paket, La Poste, Cainiao…                                                             |
+| Livraison prévue | La date annoncée par le transporteur, si elle existe                                           |
 
 Un tiret (—) remplace une information que le transporteur ne donne pas. Les noms des fonctionnalités prennent la
 langue choisie au moment de la création de l'appareil.
@@ -111,11 +119,30 @@ valeurs : supprimez-le quand vous n'en avez plus besoin (Gladys ne laisse pas un
 
 ## Le widget
 
-Ajoutez le widget **Mes colis** à votre tableau de bord. Il liste jusqu'à 8 colis : d'abord ceux en livraison, à
-retirer ou en difficulté, puis les autres. Chaque ligne donne le nom, la dernière étape et sa date, et un badge de
-statut en couleur. Un appui ouvre le détail : transporteur, numéro, date de livraison prévue, historique des étapes
-et lien vers la page de suivi. Une ligne en bas signale une clé refusée, un quota atteint ou un service qui ne répond
-pas.
+Ajoutez le widget **Mes colis** à votre tableau de bord. De haut en bas :
+
+- **Quatre tuiles** : les colis livrés, à retirer, en livraison et en transit. Le réglage du widget **Résumé des
+  suivis** les masque, pour laisser la place à tout le reste.
+- **La liste**, 8 colis au plus : d'abord ceux à retirer, en difficulté et en livraison, puis les autres. Chaque ligne
+  donne « nom · transporteur », la date de la dernière étape et un badge de statut en couleur. Un appui ouvre le
+  détail : transporteur, numéro, date de livraison prévue, historique des étapes et lien vers la page de suivi.
+- **Une ligne de texte** : les colis que la liste ne peut pas montrer, ou une clé refusée, un quota atteint, un
+  service qui ne répond pas.
+- **Une ligne « Colis à problème »** avec leur nombre, seulement s'il y en a.
+- **Les boutons** :
+  - **Ajouter** : numéro de suivi, code postal de livraison, transporteur (détection automatique, ou un transporteur
+    de la liste : français d'abord, puis européens, puis Amazon, UPS, FedEx et DHL Express) et nom facultatif. Un
+    numéro déjà suivi se change avec « Modifier ».
+  - **Modifier** : choisissez un colis ; un bouton **Modifier <nom>** apparaît alors pendant 3 minutes, avec son
+    formulaire déjà rempli : code postal, transporteur, nom, et la case **Arrêter de suivre ce colis**.
+
+Gladys limite un widget à 8 éléments : avec les tuiles, une seule place reste sous la liste. Elle va, dans cet ordre,
+au bouton « Modifier <nom> », à la ligne de texte quand une clé ou un quota pose problème, à la ligne « Colis à
+problème », puis à la ligne des colis non affichés. Sans les tuiles, tout s'affiche.
+
+Un colis dont 17TRACK ne reconnaît pas le transporteur porte le badge **Non reconnu** et la ligne « Transporteur
+inconnu : voir « Modifier » » : choisissez son transporteur avec « Modifier », il est enregistré à nouveau tout de
+suite. Sinon, l'intégration réessaie 24 heures plus tard.
 
 ## Déclencheurs de scène
 
@@ -160,12 +187,19 @@ relance pas.
   activée sur 17TRACK, ajoutez l'adresse publique de votre box, ou désactivez-la.
 - **« DHL refuse la clé d'API »** : copiez l'**API Key** de l'application (pas l'« API Secret ») et vérifiez que
   l'application a bien l'API « Shipment Tracking - Unified ».
+- **« Mondial Relay demande le code postal de livraison »** : Mondial Relay ne donne le suivi qu'avec le code postal
+  de livraison ; saisissez-le dans le formulaire.
 - **Un colis reste « Pas encore connu »** : l'expéditeur a créé l'étiquette mais n'a pas encore remis le colis, ou
-  17TRACK ne reconnaît pas le transporteur. L'intégration réessaie, puis archive le numéro au bout de 30 jours.
+  17TRACK n'a pas encore interrogé le transporteur (toutes les 6 à 12 heures). L'intégration réessaie, puis archive le
+  numéro au bout de 30 jours.
+- **Un colis « Non reconnu »** : 17TRACK ne sait pas de quel transporteur il s'agit. Choisissez-le avec « Modifier »,
+  en ajoutant le code postal s'il le demande.
 - **« Quota 17TRACK atteint »** : il n'y a plus d'enregistrement gratuit sur votre compte ; les colis déjà suivis
   continuent d'être lus. Retirez les colis qui ne servent plus.
 - **« Lectures DHL du jour épuisées »** : les 240 requêtes du jour sont faites ; les colis DHL reprennent à minuit
   UTC.
+- **« 10 colis sont déjà suivis »** : le plus ancien colis livré laisse sa place tout seul ; sans colis livré,
+  retirez-en un avec « Modifier ».
 - **L'appareil n'affiche rien** : créez-le dans l'onglet Découverte, puis attendez la lecture suivante ou utilisez
   « Relire les colis maintenant ».
 - Pour plus de détails, passez le niveau des journaux en `debug` (variable `LOG_LEVEL=debug`) : chaque lecture y est
@@ -173,14 +207,15 @@ relance pas.
 
 ## Limites
 
-- Développée sans compte 17TRACK ni DHL : les réponses ont été simulées d'après la documentation des deux API. Les
-  premiers retours réels sont attendus.
+- DHL n'a pas encore été testé sur un vrai compte : ses réponses sont simulées d'après sa documentation.
 - Le statut « En livraison » et « À retirer » de DHL est déduit du texte de l'étape (anglais ou allemand) : une
   formulation nouvelle peut rester classée « En transit ».
 - Les textes des étapes restent dans la langue du transporteur.
-- Les déclencheurs suivent le rythme de lecture : « en cours de livraison » peut arriver jusqu'à une heure après la
-  prise en charge par le livreur.
-- 40 colis suivis au plus.
+- Les déclencheurs suivent le rythme de lecture et celui de 17TRACK : « en cours de livraison » peut arriver plusieurs
+  heures après la prise en charge par le livreur.
+- 10 colis suivis au plus. Une mise à jour depuis la 1.0 archive les colis au-delà de 10 (les livrés, puis les plus
+  anciens) : ajouter de nouveau le numéro en ramène un avec son historique.
 - UPS, FedEx et USPS ont aussi des API officielles, mais elles demandent un compte professionnel et une
   authentification OAuth : ces transporteurs passent par 17TRACK.
-- Les transporteurs qui exigent un code postal ou un téléphone pour le suivi ne sont pas pris en charge.
+- PostNL n'est pas dans la liste : 17TRACK lui demande le pays en plus du code postal. Les transporteurs qui exigent
+  un numéro de téléphone ne sont pas pris en charge.

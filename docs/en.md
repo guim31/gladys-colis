@@ -1,12 +1,12 @@
 # Parcel tracking (17TRACK, DHL)
 
 Track your parcels from **every carrier** in Gladys, at home and abroad: UPS, FedEx, USPS, DHL, Deutsche Post, GLS,
-DPD, Royal Mail, the postal services of the whole world, the parcels shipped from China (Cainiao, YunExpress…) and
-more than 3,000 others, like the parcel tracking apps.
+DPD, Mondial Relay, Royal Mail, the postal services of the whole world, the parcels shipped from China and more than
+3,000 others, like the parcel tracking apps.
 
-> **Developed without a 17TRACK or DHL account**: feedback welcome on the
-> [Gladys forum](https://community.gladysassistant.com/). The answers of both APIs were simulated from their
-> documentation.
+> **Developed without a 17TRACK or DHL account**: the answers of both APIs were first simulated from their
+> documentation. Tracking through 17TRACK has since been tested on a real account (December 2026); DHL still awaits
+> its first feedback. Feedback welcome on the [Gladys forum](https://community.gladysassistant.com/).
 
 For your **La Poste, Colissimo and Chronopost** parcels, prefer the
 [La Poste](https://github.com/guim31/gladys-laposte) integration (`guim31/gladys-laposte`), which reads the official
@@ -16,31 +16,32 @@ This integration is not affiliated with the carriers or 17TRACK.
 
 ## What it does
 
-- You add a parcel by its tracking number, and a name if you like ("Running shoes"), from the configuration or from
-  a scene. The carrier is recognized from the number.
-- Two sources, each turned on by its free key:
-  - **DHL**, through its official API, for the DHL and Deutsche Post numbers;
-  - **17TRACK** for everything else: it recognizes the carrier and gathers the events of every carrier along the way
-    (China Post then La Poste, for example) into one timeline.
-- Each parcel becomes a **device** in Gladys: status, last event, place, date, carrier and expected delivery date.
+- You add, change and remove your parcels **from the "My parcels" widget** of your dashboard: tracking number,
+  delivery postal code, carrier and name ("Running shoes"). The "Track a parcel" action of the configuration or of a
+  scene adds one too, from the subject of a mail for instance.
+- The carrier is recognized from the number, or chosen in a list. The postal code is **required for Mondial Relay**
+  and helps GLS, DPD, Colis Privé, Geodis, Asendia, DHL Paket and Bpost.
+- Two sources, each enabled by its free key:
+  - **DHL**, through its official API, for DHL and Deutsche Post numbers;
+  - **17TRACK** for everything else: it recognizes the carrier and gathers the events of every carrier on the way
+    into one timeline.
 - The status is **the same for every carrier**: registered, in transit, out for delivery, to pick up, problem,
-  delivered. The carrier's original text (often English or German) stays visible as a detail.
-- The "My parcels" widget lists your parcels, the ones waiting for you first.
-- Three scene triggers (out for delivery, delivered, a parcel needs you) and three scene actions (track a parcel,
+  delivered. The carrier's own text stays visible in the details.
+- Each parcel becomes a **device** in Gladys: status, last event, place, date, carrier and expected delivery date.
+- Three scene triggers (out for delivery, delivered, parcel that needs you) and three scene actions (track a parcel,
   stop tracking a parcel, read my parcels).
-- A delivered parcel is archived by itself after 7 days (adjustable).
+- 10 parcels tracked at most. A delivered parcel is archived on its own after 7 days (adjustable).
 
 ## Requirements
 
-- Gladys 5.1.0 or later, with Internet access.
-- At least one of the two keys, both free:
+- Gladys 5.2.0 or later (the widget forms), with Internet access.
+- At least one of the two free keys:
   - **17TRACK** (every carrier): create an account on [api.17track.net](https://api.17track.net/en), then copy the
-    key in **Settings → Security → Access key**. If you turn on the IP whitelist, add your router's public address
-    to it, otherwise 17TRACK refuses the key.
-  - **DHL** (DHL and Deutsche Post parcels): create an account on
-    [developer.dhl.com](https://developer.dhl.com/), create an app with the **Shipment Tracking - Unified** API, and
-    copy its **API Key** (not the secret).
-- Both together give the best result: DHL reads its own parcels, 17TRACK does the rest.
+    key from **Settings → Security → Access key**. If you turn on the IP allowlist, add the public address of your
+    router to it, or 17TRACK refuses the key.
+  - **DHL** (DHL and Deutsche Post parcels): create an account on [developer.dhl.com](https://developer.dhl.com/),
+    create an app with the **Shipment Tracking - Unified** API, and copy its **API Key** (not the secret).
+- Both together give the best result: DHL reads its parcels directly, 17TRACK does the rest.
 
 ## Configuration
 
@@ -51,7 +52,7 @@ Install the integration from **Integrations → Install from GitHub** with the a
 | ---------------------- | ------- | ------------------------------------------------------------------------------ |
 | 17TRACK API key        | (empty) | Your 17TRACK key. It never appears in the logs.                                |
 | DHL API key            | (empty) | The API Key of your DHL app. It never appears in the logs.                     |
-| Keep delivered parcels | 7 days  | A delivered parcel is archived after this time (1 to 30 days).                 |
+| Keep delivered parcels | 7 days  | A delivered parcel is archived after this delay (1 to 30 days).                |
 | Language               | French  | Language of the statuses, of the feature names of new devices and of messages. |
 
 The configuration actions:
@@ -63,28 +64,34 @@ The configuration actions:
 - **Read the parcels now**: reads every parcel on the way at once, checks the keys, and shows the 17TRACK quota left
   and the DHL requests used today.
 
+The "Track a parcel" action has no carrier or postal code: for Mondial Relay, use the widget's "Add" button.
+
 ## Quotas and reading pace
 
 The integration reads each parcel at a pace that follows its status, never beyond the free plans:
 
-| Status                    | Reading          |
-| ------------------------- | ---------------- |
-| Out for delivery          | every 15 minutes |
-| In transit, problem       | every hour       |
-| To pick up, not found yet | every 2 hours    |
-| Registered                | every 3 hours    |
-| Delivered                 | never again      |
+| Status                    | Reading                                                        |
+| ------------------------- | -------------------------------------------------------------- |
+| Just added                | at once, then every 15 minutes for 2 hours while it is unknown |
+| Out for delivery          | every 15 minutes                                               |
+| In transit, problem       | every hour                                                     |
+| To pick up, not found yet | every 2 hours                                                  |
+| Registered                | every 3 hours                                                  |
+| Delivered                 | never again                                                    |
 
+- **17TRACK** asks the carriers itself: the first result comes a few seconds after the registration (sometimes more
+  than 5 minutes), then 17TRACK goes back to the carrier only **every 6 to 12 hours** (24 hours once delivered). A
+  parcel can stay "Not found yet" for several hours.
+- **17TRACK quota**: only the **registration** of a number uses quota, once per parcel; the following readings are
+  free and grouped (40 numbers per request, 3 requests per second at most). The free plan gives a limited number of
+  registrations: according to the 17TRACK help center, 200 numbers once for accounts opened since January 2026 (100 a
+  month on older accounts). The "Read the parcels now" action shows what is left.
+- **"Edit" and the quota**: changing the carrier alone is free (17TRACK changes it on the registration, 5 times at
+  most). Adding, changing or removing the postal code, going back to automatic detection, or a carrier change
+  17TRACK refuses deletes the number on 17TRACK and registers it again: **1 number of the quota**.
 - **DHL**: the free plan allows 250 requests a day and one every 5 seconds. The integration stops at 240 a day,
-  spaces its requests by 5 seconds, and slows down when many DHL parcels share the day (20 DHL parcels in transit:
-  a little over 2 hours between two readings). Once the 240 requests are made, the DHL parcels wait for the next
-  day (midnight UTC).
-- **17TRACK**: only the **registration** of a new number spends quota, once per parcel; the readings after it are
-  free and batched (40 numbers per request, 3 requests per second at most). The free plan gives a limited number of
-  registrations: according to the 17TRACK help center, 200 numbers granted once to the accounts opened since January
-  2026 (100 a month on older accounts). Check your 17TRACK dashboard: the "Read the parcels now" action shows what is
-  left. A parcel archived then tracked again spends nothing.
-- 17TRACK reads the carriers on its side: right after the registration, the first events can take a few minutes.
+  spaces its requests by 5 seconds, and slows down when many DHL parcels share the day. Once the 240 requests are
+  made, the DHL parcels wait for the next day (midnight UTC).
 
 ## The devices
 
@@ -108,10 +115,30 @@ it when you no longer need it (Gladys does not let an integration delete a devic
 
 ## The widget
 
-Add the **My parcels** widget to your dashboard. It lists up to 8 parcels: first the ones out for delivery, to pick
-up or with a problem, then the others. Each line gives the name, the last event and its date, and a colored status
-badge. A tap opens the details: carrier, number, expected delivery date, history of the events and a link to the
-tracking page. A line at the bottom reports a refused key, a quota reached or a service that does not answer.
+Add the **My parcels** widget to your dashboard. From top to bottom:
+
+- **Four tiles**: the parcels delivered, to pick up, out for delivery and in transit. The **Tracking summary** setting
+  of the widget hides them, to leave room for everything else.
+- **The list**, 8 parcels at most: those to pick up, with a problem and out for delivery first, then the others. Each
+  line gives "name · carrier", the date of the last event and a coloured status badge. A tap opens the details:
+  carrier, number, expected delivery date, history of the events and a link to the tracking page.
+- **A text line**: the parcels the list cannot show, or a refused key, a quota reached, a service that does not
+  answer.
+- **A "Parcels with a problem" line** with their number, only when there are some.
+- **The buttons**:
+  - **Add**: tracking number, delivery postal code, carrier (automatic detection, or a carrier of the list: French
+    ones first, then European ones, then Amazon, UPS, FedEx and DHL Express) and an optional name. A number already
+    tracked is changed with "Edit".
+  - **Edit**: choose a parcel; an **Edit <name>** button then shows for 3 minutes, with its form already filled in:
+    postal code, carrier, name, and the **Stop tracking this parcel** box.
+
+Gladys limits a widget to 8 items: with the tiles, one place is left under the list. It goes, in this order, to the
+"Edit <name>" button, to the text line when a key or a quota is in trouble, to the "Parcels with a problem" line,
+then to the line of the parcels not shown. Without the tiles, everything shows.
+
+A parcel whose carrier 17TRACK does not recognize has the **Not recognized** badge and the line 'Unknown carrier:
+see "Edit"': choose its carrier with "Edit", it is registered again at once. Otherwise the integration tries again
+24 hours later.
 
 ## Scene triggers
 
@@ -149,29 +176,39 @@ A trigger fires once per status change: a restart of Gladys or of the integratio
 
 ## Troubleshooting
 
-- **"17TRACK refuses the API key"**: check the key (Settings → Security). If the IP whitelist is on at 17TRACK, add
-  your router's public address, or turn it off.
-- **"DHL refuses the API key"**: copy the app's **API Key** (not the "API Secret") and check the app has the
-  "Shipment Tracking - Unified" API.
+- **"17TRACK refuses the API key"**: check the key (Settings → Security). If the IP allowlist is on at 17TRACK, add
+  the public address of your router, or turn it off.
+- **"DHL refuses the API key"**: copy the **API Key** of the app (not the "API Secret") and check that the app has
+  the "Shipment Tracking - Unified" API.
+- **"Mondial Relay needs the delivery postal code"**: Mondial Relay gives the tracking only with the delivery postal
+  code; enter it in the form.
 - **A parcel stays "Not found yet"**: the sender created the label but has not handed the parcel over yet, or 17TRACK
-  does not recognize the carrier. The integration tries again, then archives the number after 30 days.
-- **"17TRACK quota reached"**: no free registration is left on your account; the parcels already tracked are still
-  read. Remove the parcels you no longer need.
-- **"DHL daily allowance used"**: the 240 requests of the day are made; the DHL parcels resume at midnight UTC.
+  has not asked the carrier yet (every 6 to 12 hours). The integration tries again, then archives the number after
+  30 days.
+- **A "Not recognized" parcel**: 17TRACK cannot tell the carrier. Choose it with "Edit", with the postal code if the
+  carrier asks for it.
+- **"17TRACK quota reached"**: there are no free registrations left on your account; the parcels already tracked
+  keep being read. Remove the parcels you no longer need.
+- **"DHL daily allowance used"**: the 240 requests of the day are made; the DHL parcels resume at midnight
+  UTC.
+- **"10 parcels are tracked already"**: the oldest delivered parcel makes room on its own; without a delivered
+  parcel, remove one with "Edit".
 - **The device shows nothing**: create it in the Discover tab, then wait for the next reading or use "Read the
   parcels now".
-- For more details, set the log level to `debug` (variable `LOG_LEVEL=debug`): every reading is described there,
-  never with the keys.
+- For more details, set the log level to `debug` (variable `LOG_LEVEL=debug`): each reading is described there,
+  never showing the keys.
 
 ## Limits
 
-- Developed without a 17TRACK or DHL account: the answers were simulated from the documentation of both APIs. The
-  first real feedback is expected.
-- DHL's "Out for delivery" and "To pick up" statuses are inferred from the text of the event (English or German): a
+- DHL has not been tested on a real account yet: its answers are simulated from its documentation.
+- The "Out for delivery" and "To pick up" statuses of DHL are read from the text of the event (English or German): a
   new wording can stay classified "In transit".
 - The texts of the events stay in the carrier's language.
-- The triggers follow the reading pace: "out for delivery" can come up to an hour after the courier took the parcel.
-- 40 tracked parcels at most.
-- UPS, FedEx and USPS have official APIs too, but they ask for a business account and an OAuth authentication: these
+- The triggers follow the reading pace and that of 17TRACK: "out for delivery" can come several hours after the
+  courier took the parcel.
+- 10 parcels tracked at most. An update from 1.0 archives the parcels beyond 10 (the delivered ones, then the
+  oldest): adding the number again brings one back with its history.
+- UPS, FedEx and USPS have official APIs too, but they need a business account and OAuth authentication: those
   carriers go through 17TRACK.
-- The carriers that ask for a postal code or a phone number to track a parcel are not supported.
+- PostNL is not in the list: 17TRACK asks it for the country besides the postal code. The carriers that require a
+  phone number are not supported.

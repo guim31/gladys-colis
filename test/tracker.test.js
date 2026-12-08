@@ -8,11 +8,15 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { MAX_PARCELS } from '../src/device.js';
 import { CONNECTION } from '../src/texts.js';
 import { DHL_DAILY_BUDGET, HEARTBEAT_MS, TICK_MS } from '../src/tracker.js';
 import {
+  add,
   after,
+  answerOf,
   createApi,
   createClock,
   createDevice,
@@ -63,9 +67,9 @@ test('a DHL-shaped number DHL does not know goes to 17TRACK', async (t) => {
 test('DHL alone: a number DHL does not know yet is asked again every 2 hours', async (t) => {
   const w = await world(t, { config: { seventeentrack_key: '' } });
   const number = '00340434000000000099';
-  const ack = await track(w, number);
+  const ack = await add(w, number);
   assert.equal(parcel(w, number).status, 'not_found');
-  assert.doesNotMatch(ack.data.message.en, /No source can read/);
+  assert.doesNotMatch(answerOf(ack), /Aucune source ne sait lire/);
   await after(w, HOUR);
   assert.equal(w.api.dhlReads(number), 1);
   await after(w, HOUR);
@@ -78,9 +82,9 @@ test('DHL alone: a number DHL does not know yet is asked again every 2 hours', a
 
 test('DHL alone: any number is asked, and the answer suggests a 17TRACK key', async (t) => {
   const w = await world(t, { config: { seventeentrack_key: '' } });
-  const ack = await track(w, NUMBERS.inTransit);
+  const ack = await add(w, NUMBERS.inTransit);
   assert.equal(w.api.dhlReads(NUMBERS.inTransit), 1);
-  assert.match(ack.data.message.en, /No source can read this number/);
+  assert.match(answerOf(ack), /Aucune source ne sait lire ce numéro/);
 });
 
 test('a parcel 17TRACK says DHL carries moves to the DHL API', async (t) => {
@@ -384,8 +388,8 @@ test('both keys refused: the connection badge says so', async (t) => {
 
 test('no key: nothing is read, the badge asks for one', async (t) => {
   const w = await world(t, { config: { dhl_key: '', seventeentrack_key: '' } });
-  const ack = await track(w, NUMBERS.inTransit);
-  assert.match(ack.data.message.en, /No API key yet/);
+  const ack = await add(w, NUMBERS.inTransit);
+  assert.match(answerOf(ack), /Pas encore de clé d'API/);
   assert.equal(w.api.requests.length, 0);
   assert.deepEqual(w.fake.connectionStatus, { connected: false, message: CONNECTION.noKey });
 });
@@ -437,15 +441,15 @@ test('track renames a parcel already tracked, untrack removes it from 17TRACK to
   assert.equal(w.tracker.parcels.size, 0);
   assert.equal(w.api.seventeenCalls('deletetrack', NUMBERS.inTransit), 1);
   const unknown = await w.fake.action('untrack_parcel', { parcel: 'nothing' });
-  assert.equal(unknown.success, true);
-  assert.match(unknown.data.message.en, /No tracked parcel/);
+  assert.equal(unknown.success, false);
+  assert.match(unknown.error.en, /No tracked parcel/);
 });
 
-test('an invalid number is answered, not thrown', async (t) => {
+test('an invalid number is refused with its explanation, in every language', async (t) => {
   const w = await world(t);
   const ack = await track(w, 'hello');
-  assert.equal(ack.success, true);
-  assert.match(ack.data.message.de, /ist keine Sendungsnummer/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.de, /ist keine Sendungsnummer/);
   assert.equal(w.tracker.parcels.size, 0);
 });
 
@@ -455,7 +459,33 @@ test(`${MAX_PARCELS} parcels at most`, async (t) => {
     await track(w, `XX${String(i).padStart(9, '0')}YY`);
   }
   const ack = await track(w, 'XX999999999YY');
-  assert.match(ack.data.message.en, /remove one first/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /remove one first/);
+});
+
+test(`beyond ${MAX_PARCELS} stored parcels (up to 1.0: 40), the delivered then the oldest are archived`, async (t) => {
+  const day = 24 * 60 * 60_000;
+  const start = Date.parse('2026-10-01T08:00:00Z');
+  const parcels = Array.from({ length: MAX_PARCELS + 3 }, (_, i) => ({
+    number: `XX${String(i).padStart(9, '0')}YY`,
+    name: `Parcel ${i}`,
+    status: i === 7 ? 'delivered' : 'in_transit',
+    addedAt: start + i * day,
+  }));
+  const w = await world(t, {
+    saved: { parcels, archive: [] },
+    config: { dhl_key: '', seventeentrack_key: '' },
+  });
+  assert.equal(w.tracker.parcels.size, MAX_PARCELS);
+  assert.deepEqual(w.tracker.archive.map((entry) => entry.name).sort(), [
+    'Parcel 0',
+    'Parcel 1',
+    'Parcel 7',
+  ]);
+  await w.store.flush();
+  const stored = JSON.parse(readFileSync(join(w.dataDir, 'parcels.json'), 'utf8'));
+  assert.equal(stored.parcels.length, MAX_PARCELS);
+  assert.equal(stored.archive.length, 3);
 });
 
 test('"Read the parcels now" reads everything and reports the quotas', async (t) => {
@@ -472,7 +502,8 @@ test('"Read the parcels now" reads everything and reports the quotas', async (t)
 test('"Read the parcels now" without parcels checks both keys', async (t) => {
   const w = await world(t, { config: { dhl_key: 'bad-key' } });
   const ack = await w.fake.action('refresh', {});
-  assert.match(ack.data.message.en, /^No parcel on the way\. DHL refuses the API key/);
+  assert.equal(ack.success, false);
+  assert.match(ack.error.en, /^No parcel on the way\. DHL refuses the API key/);
   assert.equal(w.api.seventeenCalls('getquota'), 1);
 });
 

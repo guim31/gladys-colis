@@ -16,7 +16,9 @@ import {
   NAMES,
   PHRASES,
   SENTENCES,
+  HIDDEN_PHRASES,
   STATUS_LABELS,
+  WIDGET_PHRASES,
   WIDGET_TEXT,
 } from '../src/texts.js';
 import { STATUSES } from '../src/status.js';
@@ -181,11 +183,33 @@ test('every message table of the code has the four languages', () => {
 });
 
 test('the widget texts have the four languages and fit their component', () => {
-  const bodies = new Set(['empty']);
-  const found = Object.entries(WIDGET_TEXT).flatMap(([key, value]) =>
-    problems(value, `WIDGET_TEXT.${key}`, bodies.has(key) ? 300 : MAX.short),
-  );
+  // The bounds of the Gladys core, per component (normalizeWidgetContent.js):
+  // a form field's label and placeholder 40, its description 200, a badge 16,
+  // a card subtitle 60, a status label 40, a body text 300, a button 24.
+  const LIMITS = { empty: 300, postal_hint: 200, unknown_line: 60, unknown_badge: 16 };
+  const FIELDS = new Set([
+    'parcel',
+    'number_field',
+    'number_placeholder',
+    'postal_code',
+    'postal_placeholder',
+    'carrier',
+    'auto_detect',
+    'name',
+    'name_optional',
+    'name_placeholder',
+    'stop_tracking',
+    'problem_line',
+  ]);
+  const found = [
+    ...Object.entries(WIDGET_TEXT).flatMap(([key, value]) =>
+      problems(value, `WIDGET_TEXT.${key}`, LIMITS[key] ?? (FIELDS.has(key) ? 40 : MAX.short)),
+    ),
+    ...tableProblems(WIDGET_PHRASES, 'WIDGET_PHRASES', 300, renderSample),
+    ...tableProblems(HIDDEN_PHRASES, 'HIDDEN_PHRASES', MAX.label, (pair) => pair.join(' / ')),
+  ];
   assert.deepEqual(found, []);
+  assert.deepEqual(Object.keys(HIDDEN_PHRASES.en).sort(), [...STATUSES].sort());
 });
 
 test('the guard catches a missing language, an empty text and the polite German form', () => {

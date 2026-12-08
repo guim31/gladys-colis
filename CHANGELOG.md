@@ -10,6 +10,40 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Added
+
+- "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers first:
+  Vinted Go, Relais Colis, Colis Privé, Mondial Relay, Chronopost, Colissimo, Asendia, TNT, Geodis; then GLS, DPD,
+  DHL Paket, Hermes, Bpost, Correos; then Amazon, UPS, FedEx, DHL Express) and name. The carrier is sent to 17TRACK,
+  with the postal code for the carriers that take one (required by Mondial Relay). A number 17TRACK already knew gets the chosen carrier too. The
+  answer says when no key is set yet or no source can read the number.
+- "Edit" button on the widget: choose a parcel, then change its postal code, carrier or name in a form pre-filled
+  with its current values; a new carrier alone is changed on the 17TRACK registration (`changecarrier`), a new postal
+  code registers the parcel again only for a carrier that takes one (otherwise it is just kept for the form). Its "Stop tracking this parcel" box deletes it; the parcel chosen is forgotten
+  after another action is sent, or after 3 minutes when the form is closed without being sent.
+- "Tracking summary" widget setting (on by default): four tiles counting the parcels delivered, to pick up, out for
+  delivery or in transit, coloured like the list's badges.
+- A status line under the widget's list counts the parcels with a problem; it shows only when there are some.
+- A parcel whose carrier 17TRACK cannot recognize says so on its card ("Not recognized"), with a pointer to "Edit"
+  to choose the carrier, instead of "Not found yet" for a day.
+- The widget shows the carrier next to each parcel.
+- The forms, tiles, status line and answers of the widget exist in English, French, German and Spanish.
+
+### Changed
+
+- A tracking number typed in a form or an action needs one digit, no longer five: Geodis numbers have three. A
+  number found in a text (a mail subject) still needs five.
+- 10 parcels tracked at most (the oldest delivered one makes room); the widget lists "to pick up" first, then
+  problems, out for delivery, in transit, announced and delivered, and sums up the parcels it cannot show. Beyond 10
+  parcels kept by an earlier version (40 at most), the delivered ones, then the oldest, are archived at start-up:
+  adding the number again brings one back with its history, without spending 17TRACK quota.
+- Gladys 5.2.0 or later (widget forms).
+
+### Fixed
+
+- A refused action (a number that is no tracking number, an unknown parcel, a refused key, 10 parcels already
+  tracked, a postal code missing) shows in red with its explanation, no longer as a success.
+
 ## [1.0.1] - 2026-10-15
 
 ### Added
