@@ -18,8 +18,9 @@ the official La Poste API.
     17TRACK says DHL carries);
   - **17TRACK** (tracking API v2.2) for everything else: it detects the carrier from the number and merges the events
     of every carrier along the way into one timeline.
-- **One device per parcel**: normalized status (registered, in transit, out for delivery, to pick up, problem,
-  delivered), last event in the carrier's own words, its place and date, carrier, expected delivery date.
+- **One "Parcel tracking" device** whose counters (not delivered, out for delivery, to pick up, with a problem,
+  delivered) serve scenes, dashboards and history. The status is normalized across carriers (registered, in
+  transit, out for delivery, to pick up, problem, delivered).
 - A **"My parcels" widget**, like a small parcel tracking app: add and edit parcels (carrier, delivery postal code
   for Mondial Relay), summary tiles, what needs you first, history and tracking link on tap.
 - **Scene triggers**: a parcel is out for delivery, delivered, needs you (to pick up or a problem).
@@ -37,12 +38,12 @@ the official La Poste API.
 ## Installation
 
 In Gladys, **Integrations → Install from GitHub**, address `https://github.com/guim31/gladys-colis`. Enter your
-key(s) in the configuration, add the "My parcels" widget to a dashboard and add your parcels with its **Add** button
-(or the **Track a parcel** action), then create each parcel's device in the **Discover** tab. The full guide: [English](docs/en.md), [français](docs/fr.md), [Deutsch](docs/de.md), [español](docs/es.md).
+key(s) in the configuration, add the "My parcels" widget to a dashboard and add your parcels with its **Add** button,
+then create the **Parcel tracking** device in the **Discover** tab. The full guide: [English](docs/en.md), [français](docs/fr.md), [Deutsch](docs/de.md), [español](docs/es.md).
 
 ## How it works
 
-- The container reads the sources on its own timer (the devices are published with `should_poll: false`), at a pace
+- The container reads the sources on its own timer (the device is published with `should_poll: false`), at a pace
   that follows the status: every 15 minutes out for delivery, every hour in transit, never once delivered.
 - **DHL**: 250 requests a day and one every 5 seconds on the free plan. The integration stops at 240 a day, spaces
   its requests by 5 seconds, and stretches the interval when many DHL parcels share the day.
@@ -59,8 +60,8 @@ key(s) in the configuration, add the "My parcels" widget to a dashboard and add 
 
 - DHL has not been tested on a real account yet: its first answers may show wordings or fields the simulation did
   not cover.
-- One device per parcel stays in Gladys after the parcel is archived (an integration cannot delete a device): the
-  user deletes it.
+- The devices of the 1.0 versions (one per parcel) stay in Gladys without new states (an integration cannot delete
+  a device): the user deletes them.
 - DHL's "out for delivery" and "ready for pickup" are inferred from English and German wordings.
 - 10 tracked parcels at most. Carriers that need a phone number to track are not supported, nor PostNL (17TRACK
   needs its destination country).

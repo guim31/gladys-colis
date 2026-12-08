@@ -42,6 +42,7 @@ export const SCENE_ACTIONS = {
       out_for_delivery: counts.out_for_delivery,
       awaiting_pickup: counts.awaiting_pickup,
       problems: counts.problems,
+      delivered: counts.delivered,
     };
   },
 };

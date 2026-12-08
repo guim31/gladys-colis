@@ -39,7 +39,7 @@ src/dhl.js                        DHL "Shipment Tracking - Unified" client
 src/errors.js                     SourceError (invalid_key, quota, unavailable) and small parsers
 src/status.js                     the normalized statuses, from 17TRACK and DHL; status -> scene trigger
 src/numbers.js                    tracking number validation, extraction from a text, DHL shapes
-src/device.js                     one device per parcel (six text/text features)
+src/device.js                     one "Parcel tracking" device (five counter-sensor/integer features)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handler (manifest `widgets`)
 src/texts.js                      every text of the container, en/fr/de/es
@@ -272,9 +272,13 @@ rejected: [{ number, error: { code } }] } }`, refus global : `code` ≠ 0 et `da
 - **Choix de la source** : DHL d'abord pour un numéro de forme DHL (`looksLikeDhl`) ; un 404 le passe à 17TRACK, qui
   sait tout. Un colis que 17TRACK dit « DHL » est relu une fois chez DHL (`preferDhl`). Clé DHL refusée ou quota DHL
   épuisé : un nouveau numéro passe par 17TRACK.
-- **Un appareil par colis** (demande de la consigne), `externalIds('parcel', numéro)`. Contrepartie (le choix inverse
-  de gladys-laposte) : le SDK ne peut pas supprimer d'appareil, un colis archivé laisse son appareil, que
-  l'utilisateur supprime. L'archivage le retire de l'onglet Découverte.
+- **Un seul appareil, « Suivi des colis »** (choix de guim31, 05/12/2026), `externalIds('summary', 'parcels')`, figé :
+  cinq compteurs `counter-sensor/integer` (non livrés, en livraison, à retirer, problèmes, livrés), 0 à
+  `MAX_PARCELS`. « Non livrés » est le total et inclut les trois suivants : nommé « En cours » jusqu'au 07/12/2026,
+  il faisait croire à des colis comptés en plus. Jusqu'à la 1.0, un appareil par colis
+  (`externalIds('parcel', numéro)`) : ces appareils restent dans Gladys sans nouvel état (le SDK ne peut pas supprimer
+  d'appareil), l'utilisateur les supprime. Le détail d'un colis se lit dans le widget. Les déclencheurs n'ont plus de
+  filtre « Colis » (il listait ces appareils).
 - **Budget DHL** : compteur par jour UTC dans `/data` (240 au plus), et l'intervalle s'étire à
   `24 h × colis DHL / 200` pour laisser de la place aux lectures forcées.
 - **Aucune réponse réelle** n'a pu être relevée (proxy de la session : `api.17track.net`, `api-eu.dhl.com`,

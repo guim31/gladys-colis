@@ -276,9 +276,9 @@ export async function createWorld({
   return { gladys, fake: gladys.fake, app, tracker: app.tracker, api, clock, store, dataDir };
 }
 
-/** Run the "Track a parcel" action; resolves with the ack. */
+/** Track a parcel as a scene does ("Track a parcel" scene action); resolves with the ack. */
 export const track = (world, number, name) =>
-  world.fake.action('track_parcel', name === undefined ? { number } : { number, name });
+  world.fake.sceneAction('track_parcel', name === undefined ? { number } : { number, name });
 
 /** Add a parcel with the widget's "Add" form; resolves with the ack. */
 export const add = (world, number) =>
@@ -287,13 +287,9 @@ export const add = (world, number) =>
 /** The answer of an action, whatever its shape, as one string. */
 export const answerOf = (ack) => JSON.stringify(ack.data);
 
-/** The discovered device of a parcel. */
-export const discovered = (world, number) =>
-  world.fake.discoveredDevices.find((device) => device.external_id.endsWith(`:${number}`));
-
-/** Create a parcel's device in Gladys, as the user would from the Discover tab. */
-export async function createDevice(world, number) {
-  const device = discovered(world, number);
+/** Create the "Parcel tracking" device in Gladys, as the user would from the Discover tab. */
+export async function createDevice(world) {
+  const [device] = world.fake.discoveredDevices;
   await world.fake.deviceCreated(device);
   return device;
 }

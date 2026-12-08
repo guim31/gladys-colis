@@ -66,6 +66,7 @@ test('read_parcels: a sentence and the counts', async (t) => {
     out_for_delivery: 1,
     awaiting_pickup: 1,
     problems: 0,
+    delivered: 1,
   });
 });
 
