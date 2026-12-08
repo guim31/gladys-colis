@@ -9,7 +9,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DHL_DAILY_BUDGET } from '../src/tracker.js';
-import { after, createApi, createClock, createWorld, NUMBERS, track } from './helpers/world.js';
+import {
+  after,
+  createApi,
+  createClock,
+  createWorld,
+  fixture,
+  NUMBERS,
+  track,
+} from './helpers/world.js';
 
 const manifest = JSON.parse(
   readFileSync(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
@@ -163,6 +171,18 @@ test('"A parcel no longer moves": 5 days without an event, once per event', asyn
   assertDeclared(w.fake.sceneEvents);
 });
 
+test('"A parcel no longer moves" needs a recent reading: not for a parcel no source reads', async (t) => {
+  const w = await world(t, { config: { dhl_key: '' } });
+  w.api.seventeen.answers[NUMBERS.inTransit] = { fixture: 'in-transit', estimate: null };
+  await track(w, NUMBERS.inTransit, 'Lamp');
+  // The key is refused from now on: the parcel is not read any more, its last
+  // event may be out of date.
+  w.api.seventeen.failAll = { status: 401, body: fixture('17track', 'error-401') };
+  await after(w, HOUR);
+  await after(w, 5 * DAY);
+  assert.deepEqual(names(w, 'parcel_stalled'), []);
+});
+
 test('"A delivery is expected today": once, from 7 am, for a parcel on its way', async (t) => {
   const w = await world(t, { config: { dhl_key: '' } });
   const estimate = '2026-10-15T12:00:00Z';
@@ -180,6 +200,74 @@ test('"A delivery is expected today": once, from 7 am, for a parcel on its way',
   await after(w, DAY);
   assert.deepEqual(names(w, 'parcel_due_today'), ['Lamp'], 'once, that day only');
   assertDeclared(w.fake.sceneEvents);
+});
+
+test('"A delivery is expected today" is the day the carrier wrote, east of Gladys', async (t) => {
+  // Midnight of the 15th in UTC+8 is the 14th at 6 pm in Paris.
+  const w = await world(t, { config: { dhl_key: '' } });
+  const estimate = '2026-10-15T00:00:00+08:00';
+  w.api.seventeen.answers[NUMBERS.inTransit] = { fixture: 'in-transit', estimate };
+  await track(w, NUMBERS.inTransit, 'Lamp');
+  await after(w, 12 * HOUR);
+  assert.deepEqual(names(w, 'parcel_due_today'), [], 'not the day before');
+  await after(w, 12 * HOUR); // the 15th, 10 am in Paris
+  assert.deepEqual(names(w, 'parcel_due_today'), ['Lamp']);
+});
+
+test('"A delivery is expected today" is the day DHL wrote, west of Gladys', async (t) => {
+  // Gladys in Martinique (UTC-4): DHL's "2026-10-15T00:00:00Z" is there the
+  // 14th at 8 pm.
+  const zone = process.env.TZ;
+  process.env.TZ = 'America/Martinique';
+  t.after(() => {
+    process.env.TZ = zone;
+  });
+  const w = await world(t);
+  await track(w, NUMBERS.dhlTransit, 'Desk');
+  await after(w, 4 * HOUR); // the 14th, 8 am in Martinique
+  await after(w, 16 * HOUR); // the 15th, midnight
+  assert.deepEqual(names(w, 'parcel_due_today'), [], 'not the day before');
+  await after(w, 8 * HOUR); // the 15th, 8 am
+  assert.deepEqual(names(w, 'parcel_due_today'), ['Desk']);
+});
+
+test('"A key or a quota is in trouble" is said again after a restart only for a new key', async (t) => {
+  const api = createApi();
+  const clock = createClock();
+  const config = { dhl_key: '', seventeentrack_key: 'nope' };
+  const problems = (w) => fired(w, 'source_problem').map((event) => event.data.problem);
+  const first = await createWorld({ api, clock, config });
+  await track(first, NUMBERS.inTransit);
+  await after(first, HOUR);
+  assert.deepEqual(problems(first), ['invalid_key']);
+  await first.app.stop();
+  const second = await createWorld({ api, clock, config, dataDir: first.dataDir });
+  await after(second, HOUR);
+  assert.deepEqual(problems(second), [], 'a restart says nothing again');
+  await second.app.stop();
+  const third = await world(t, {
+    api,
+    clock,
+    config: { ...config, seventeentrack_key: 'still-wrong' },
+    dataDir: first.dataDir,
+  });
+  await after(third, HOUR);
+  assert.deepEqual(problems(third), ['invalid_key'], 'a new key is checked anew');
+
+  const low = createApi();
+  low.seventeen.quotaLeft = 10;
+  const before = await createWorld({ api: low, clock, config: { dhl_key: '' } });
+  await track(before, NUMBERS.inTransit);
+  assert.deepEqual(problems(before), ['quota_low']);
+  await before.app.stop();
+  const restarted = await world(t, {
+    api: low,
+    clock,
+    config: { dhl_key: '' },
+    dataDir: before.dataDir,
+  });
+  await track(restarted, NUMBERS.awaitingPickup);
+  assert.deepEqual(problems(restarted), [], 'still low: said once');
 });
 
 test('"A key or a quota is in trouble": refused key, quota running low, DHL day used', async (t) => {

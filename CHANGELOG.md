@@ -31,8 +31,9 @@ the notes of the version's GitHub Release.
 - The forms, tiles, status line and answers of the widget exist in English, French, German and Spanish.
 - Scene triggers "A parcel is shipped" (announced, then in transit; not for a parcel already on its way when added),
   "A delivery is expected today" (once, from 7 am, when the carrier gives today's date), "A parcel waits to be picked
-  up" (after 3, 5 then 7 days), "A parcel no longer moves" (no new event for 5 days) and "A key or a quota is in
-  trouble" (key refused, quota reached or running low, DHL readings of the day used).
+  up" (after 3, 5 then 7 days), "A parcel no longer moves" (no new event for 5 days, on a parcel read in the last 12 hours) and "A
+  key or a quota is in trouble" (key refused, quota reached or running low, DHL readings of the day used; once per
+  problem and key, even across a restart). "Expected today" is the day the carrier wrote, whatever its time zone.
 - A "Carrier" filter on every parcel trigger: the carrier chosen for the parcel, otherwise the one 17TRACK
   recognized, or "Others".
 - "A parcel needs you" gives the reason in words ("To pick up" or "Problem") besides its code.

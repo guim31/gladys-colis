@@ -43,7 +43,7 @@ src/device.js                     one "Parcel tracking" device (five counter-sen
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handler (manifest `widgets`)
 src/texts.js                      every text of the container, en/fr/de/es
-src/store.js                      /data/parcels.json (parcels, archive, DHL requests of the day)
+src/store.js                      /data/parcels.json (parcels, archive, DHL requests of the day, source problems said)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
 scripts/probe.mjs                 read-only probe of the real APIs (fake keys: clean refusal expected)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
@@ -287,9 +287,13 @@ rejected: [{ number, error: { code } }] } }`, refus global : `code` ≠ 0 et `da
   statut ; « expédié » seulement depuis annoncé, ou pour un colis dont l'étape est postérieure à son ajout (Amazon
   donne le numéro à l'expédition). Les rappels (attend d'être retiré 3/5/7 j, n'avance plus 5 j, livraison prévue
   aujourd'hui) sont calculés à chaque tick par `remind()` ; leur état (`pickupReminded`, `stalledEvent`, `dueDay`)
-  est gardé dans `/data` pour qu'un redémarrage ne les répète pas. Le filtre `carrier_key` : transporteur choisi,
-  sinon code 17TRACK connu de `CARRIERS`, sinon `other`. `test/scene-triggers.test.js` compare chaque événement à sa
-  déclaration.
+  est gardé dans `/data` pour qu'un redémarrage ne les répète pas. « Livraison prévue aujourd'hui » compare le jour
+  **écrit** par le transporteur (`estimatedDay`, `writtenDay`) : passée en instant UTC puis ramenée au fuseau de
+  Gladys, une date à minuit écrite à l'est tombait la veille (les tests forcent `TZ=Europe/Paris`). « N'avance plus »
+  exige une lecture de moins de 12 h. Les problèmes de source déjà signalés (et `quotaLow`) sont gardés dans `/data`
+  avec une empreinte de la clé : un redémarrage ne relance pas `source_problem`, une nouvelle clé si. Le filtre
+  `carrier_key` : transporteur choisi, sinon code 17TRACK connu de `CARRIERS`, sinon `other`.
+  `test/scene-triggers.test.js` compare chaque événement à sa déclaration.
 - **Budget DHL** : compteur par jour UTC dans `/data` (240 au plus), et l'intervalle s'étire à
   `24 h × colis DHL / 200` pour laisser de la place aux lectures forcées.
 - **Aucune réponse réelle** n'a pu être relevée (proxy de la session : `api.17track.net`, `api-eu.dhl.com`,

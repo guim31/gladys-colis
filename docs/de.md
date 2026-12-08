@@ -152,7 +152,7 @@ versucht es die Integration 24 Stunden später erneut.
 | Eine Sendung ist zugestellt           | Der Zusteller meldet die Sendung als zugestellt (nicht bei einer beim Hinzufügen schon zugestellten).                                                                      |
 | Eine Sendung braucht dich             | Die Sendung wartet an einer Abholstelle oder Packstation oder hat ein Problem (Zustellung gescheitert, Zoll, Verspätung, Rücksendung).                                     |
 | Eine Sendung wartet auf Abholung      | Die Sendung liegt seit 3, dann 5, dann 7 Tagen an einer Abholstelle oder Packstation.                                                                                      |
-| Eine Sendung kommt nicht voran        | Seit 5 Tagen kein neuer Schritt bei einer angekündigten oder unterwegs befindlichen Sendung. Einmal pro Schritt.                                                           |
+| Eine Sendung kommt nicht voran        | Seit 5 Tagen kein neuer Schritt bei einer angekündigten oder unterwegs befindlichen Sendung, in den letzten 12 Stunden gelesen. Einmal pro Schritt.                        |
 | Problem mit Schlüssel oder Kontingent | 17TRACK oder DHL lehnt den Schlüssel ab, ein Kontingent ist erreicht, weniger als 10 17TRACK-Registrierungen sind übrig oder die DHL-Abfragen des Tages sind aufgebraucht. |
 
 Jeder Sendungs-Auslöser lässt sich auf einen oder mehrere **Zusteller** beschränken: den für die Sendung gewählten,
@@ -170,7 +170,8 @@ Die Versionen 1.0 boten auch einen Filter „Sendung“, der die Geräte der Sen
 verschwunden, und eine Szene, die ihn nutzte, feuert jetzt für jede Sendung.
 
 Ein Sendungs-Auslöser feuert einmal pro Statuswechsel, jede Erinnerung einmal: Ein Neustart von Gladys oder der
-Integration löst sie nicht erneut aus.
+Integration löst sie nicht erneut aus, ebenso wenig „Problem mit Schlüssel oder Kontingent“ für ein schon gemeldetes
+Problem mit demselben Schlüssel.
 
 ## Szenen-Aktionen
 

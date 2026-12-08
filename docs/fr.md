@@ -147,7 +147,7 @@ suite. Sinon, l'intégration réessaie 24 heures plus tard.
 | Un colis est livré                   | Le transporteur indique le colis livré (pas pour un colis déjà livré à son ajout).                                                           |
 | Un colis demande votre attention     | Le colis attend en point relais ou en consigne, ou a un problème (livraison manquée, douane, retard, retour).                                |
 | Un colis attend d'être retiré        | Le colis est en point relais ou en consigne depuis 3, puis 5, puis 7 jours.                                                                  |
-| Un colis n'avance plus               | Aucune nouvelle étape depuis 5 jours pour un colis annoncé ou en transit. Une fois par étape.                                                |
+| Un colis n'avance plus               | Aucune nouvelle étape depuis 5 jours pour un colis annoncé ou en transit, lu dans les 12 dernières heures. Une fois par étape.               |
 | Problème de clé ou de quota          | 17TRACK ou DHL refuse la clé, un quota est atteint, il reste moins de 10 enregistrements 17TRACK, ou les lectures DHL du jour sont épuisées. |
 
 Chaque déclencheur de colis peut se limiter à un ou plusieurs **transporteurs** : celui choisi pour le colis, sinon
@@ -165,7 +165,8 @@ Les versions 1.0 proposaient aussi un filtre « Colis », qui listait les appare
 et une scène qui s'en servait part désormais pour chaque colis.
 
 Un déclencheur de colis part une seule fois par changement de statut, et chaque rappel une seule fois : un redémarrage
-de Gladys ou de l'intégration ne les relance pas.
+de Gladys ou de l'intégration ne les relance pas, pas plus que « Problème de clé ou de quota » pour un problème déjà
+signalé avec la même clé.
 
 ## Actions de scène
 

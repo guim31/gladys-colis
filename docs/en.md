@@ -145,7 +145,7 @@ see "Edit"': choose its carrier with "Edit", it is registered again at once. Oth
 | A parcel is delivered          | The carrier reports the parcel delivered (not for a parcel already delivered when added).                                                  |
 | A parcel needs you             | The parcel waits at a pickup point or a locker, or has a problem (failed delivery, customs, delay, return).                                |
 | A parcel waits to be picked up | The parcel has been at a pickup point or a locker for 3, then 5, then 7 days.                                                              |
-| A parcel no longer moves       | No new event for 5 days on an announced or in-transit parcel. Once per event.                                                              |
+| A parcel no longer moves       | No new event for 5 days on an announced or in-transit parcel read in the last 12 hours. Once per event.                                    |
 | A key or a quota is in trouble | 17TRACK or DHL refuses the key, a quota is reached, fewer than 10 17TRACK registrations are left, or the DHL readings of the day are used. |
 
 Each parcel trigger can be limited to one or more **carriers**: the one chosen for the parcel, otherwise the one
@@ -162,7 +162,7 @@ The 1.0 versions also offered a "Parcel" filter, which listed the devices of the
 a scene that used it now fires for every parcel.
 
 A parcel trigger fires once per status change, and each reminder once: a restart of Gladys or of the integration does
-not fire them again.
+not fire them again, nor "A key or a quota is in trouble" for a problem already said with the same key.
 
 ## Scene actions
 

@@ -37,6 +37,16 @@ export function isoDate(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/**
+ * The calendar day a date was written with (YYYY-MM-DD), or null. A delivery
+ * "expected on the 15th" stays the 15th: turned into an instant first, a
+ * midnight written east of the time zone of Gladys would land on the 14th.
+ */
+export function writtenDay(value) {
+  const day = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(value.trim()) : null;
+  return day && isoDate(value) ? day[1] : null;
+}
+
 /** An https URL, or null. */
 export function httpsUrl(value) {
   try {

@@ -147,7 +147,7 @@ integración lo vuelve a intentar 24 horas después.
 | Un paquete se ha entregado      | El transportista indica el paquete entregado (no para uno ya entregado al añadirlo).                                                    |
 | Un paquete requiere su atención | El paquete espera en un punto de recogida o un casillero, o tiene un problema (entrega fallida, aduana, retraso, devolución).           |
 | Un paquete espera ser recogido  | El paquete lleva 3, luego 5, luego 7 días en un punto de recogida o un casillero.                                                       |
-| Un paquete ya no avanza         | Ningún paso nuevo desde hace 5 días en un paquete anunciado o en tránsito. Una vez por paso.                                            |
+| Un paquete ya no avanza         | Ningún paso nuevo desde hace 5 días en un paquete anunciado o en tránsito, leído en las últimas 12 horas. Una vez por paso.             |
 | Problema de clave o de cuota    | 17TRACK o DHL rechaza la clave, se alcanza una cuota, quedan menos de 10 registros de 17TRACK o se agotan las consultas de DHL del día. |
 
 Cada disparador de paquete puede limitarse a uno o varios **transportistas**: el elegido para el paquete, si no el
@@ -165,7 +165,8 @@ Las versiones 1.0 ofrecían también un filtro «Paquete», que listaba los disp
 ellos, y una escena que lo usaba se activa ahora para cada paquete.
 
 Un disparador de paquete se activa una vez por cambio de estado, y cada recordatorio una vez: un reinicio de Gladys o
-de la integración no los vuelve a activar.
+de la integración no los vuelve a activar, ni «Problema de clave o de cuota» para un problema ya señalado con la misma
+clave.
 
 ## Acciones de escena
 

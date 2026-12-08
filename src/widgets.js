@@ -252,9 +252,9 @@ function description(parcel, language) {
       `${pick(WIDGET_TEXT.delivered_on, language)} ${formatDate(parcel.lastEvent.date, language)}`,
     );
   } else if (parcel.estimatedDate && parcel.status !== 'delivered') {
-    lines.push(
-      `${pick(WIDGET_TEXT.expected, language)} ${formatDate(parcel.estimatedDate, language)}`,
-    );
+    // The day the carrier wrote, at noon: the same day whatever the time zone.
+    const expected = parcel.estimatedDay ? `${parcel.estimatedDay}T12:00:00` : parcel.estimatedDate;
+    lines.push(`${pick(WIDGET_TEXT.expected, language)} ${formatDate(expected, language)}`);
   }
   const history = parcel.events.slice(0, MAX_HISTORY);
   if (history.length > 0) {

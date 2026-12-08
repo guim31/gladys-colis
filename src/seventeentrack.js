@@ -14,7 +14,7 @@
 // `data.errors`. Frequency limit: 3 requests per second (HTTP 429 beyond).
 // -----------------------------------------------------------------------------
 
-import { cleanText, ERROR_KINDS, isoDate, retryAfter, SourceError } from './errors.js';
+import { cleanText, ERROR_KINDS, isoDate, retryAfter, SourceError, writtenDay } from './errors.js';
 import { fromSeventeenTrack } from './status.js';
 
 export const SOURCE = '17TRACK';
@@ -78,6 +78,7 @@ export function parseTrackInfo(entry) {
     : null;
   const lastEvent = latest?.text ? latest : (events[0] ?? null);
   const estimate = info.time_metrics?.estimated_delivery_date ?? {};
+  const estimated = [estimate.from, estimate.to].find((value) => isoDate(value));
   const carrier = cleanText(providers[0]?.provider?.name, 60);
   const mainStatus = info.latest_status?.status;
   const number = cleanText(entry?.number, 40);
@@ -89,7 +90,8 @@ export function parseTrackInfo(entry) {
     carrierCode: Number.isInteger(entry?.carrier) ? entry.carrier : null,
     events,
     lastEvent,
-    estimatedDate: isoDate(estimate.from) ?? isoDate(estimate.to),
+    estimatedDate: isoDate(estimated),
+    estimatedDay: writtenDay(estimated),
     url: `${TRACKING_PAGE}${encodeURIComponent(number)}`,
   };
 }

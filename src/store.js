@@ -1,8 +1,9 @@
 // -----------------------------------------------------------------------------
 // Small persistence under /data (the only writable path of the container): the
-// tracked parcels with their last known status, the archive and the DHL
-// requests of the day, so a restart neither forgets the parcels, nor fires
-// their scene triggers again, nor overspends a quota.
+// tracked parcels with their last known status, the archive, the DHL
+// requests of the day and the source problems already said, so a restart
+// neither forgets the parcels, nor fires their scene triggers again, nor
+// overspends a quota.
 // -----------------------------------------------------------------------------
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';

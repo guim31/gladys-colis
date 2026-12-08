@@ -20,6 +20,7 @@
 // timer is the only scheduler, onPoll only runs a cycle.
 // -----------------------------------------------------------------------------
 
+import { createHash } from 'node:crypto';
 import { createLogger } from '@gladysassistant/integration-sdk';
 import { normalizeConfig } from './config.js';
 import {
@@ -84,6 +85,9 @@ const DAY = 24 * HOUR;
 export const PICKUP_REMINDER_DAYS = [3, 5, 7];
 export const STALLED_DAYS = 5;
 const STALL_STATUSES = new Set(['info_received', 'in_transit']);
+// A parcel not read for that long (key refused, source paused) is not said
+// stalled: its last event may be out of date.
+const STALL_READ_MS = 12 * HOUR;
 // "Due today" for a parcel still on its way; out for delivery or at a pickup
 // point, its own trigger has said more.
 const ON_THE_WAY = STALL_STATUSES;
@@ -131,6 +135,7 @@ const utcDay = (time) => new Date(time).toISOString().slice(0, 10);
 // The postal code 17TRACK gets: only for a chosen carrier that takes one, it
 // has no use for it in automatic detection or for the others.
 const paramOf = (carrierKey, postalCode) => (CARRIERS[carrierKey]?.postalCode ? postalCode : null);
+const isDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const pad = (value) => String(value).padStart(2, '0');
 /** The day of a time in the time zone of Gladys (TZ), YYYY-MM-DD. */
 const localDay = (time) => {
@@ -175,6 +180,8 @@ export function restore(saved, number, now = Date.now()) {
     events: events.slice(0, MAX_EVENTS),
     lastEvent,
     estimatedDate: isDate(saved.estimatedDate) ? saved.estimatedDate : null,
+    // The day the carrier wrote (see writtenDay), null when it gave none.
+    estimatedDay: isDay(saved.estimatedDay) ? saved.estimatedDay : null,
     url: typeof saved.url === 'string' && saved.url.startsWith('https://') ? saved.url : null,
     // What the user told when adding it: the carrier (CARRIERS key) and the
     // destination postal code, sent to 17TRACK at registration.
@@ -193,6 +200,12 @@ export function restore(saved, number, now = Date.now()) {
     dueDay: typeof saved.dueDay === 'string' ? saved.dueDay : null,
   };
 }
+
+// The problems a source had, kept in /data with a fingerprint of its key: a
+// restart does not fire "A key or a quota is in trouble" again, a new key does.
+const SOURCE_PROBLEM_KINDS = new Set(['invalid_key', 'quota', 'unavailable', 'budget']);
+const keyPrint = (key) =>
+  key ? createHash('sha256').update(key).digest('hex').slice(0, 16) : null;
 
 const newSourceState = () => ({
   keyRejected: false,
@@ -255,6 +268,7 @@ export class Tracker {
     if (saved.dhlUsage && typeof saved.dhlUsage.day === 'string') {
       this.dhlUsage = { day: saved.dhlUsage.day, count: finite(saved.dhlUsage.count) ?? 0 };
     }
+    this.restoreSourceProblems(saved.sources, now);
     logger.info(`Started, ${this.parcels.size} parcel(s) tracked`);
     await this.publishDevices();
     await this.updateConnection();
@@ -310,6 +324,24 @@ export class Tracker {
   }
 
   // --- Sources -----------------------------------------------------------------
+
+  /** The problems already said, for the same keys; the key is checked again at the first reading. */
+  restoreSourceProblems(saved, now) {
+    for (const source of Object.values(SOURCES)) {
+      const entry = saved?.[source];
+      const print = keyPrint(this.keyOf(source));
+      if (!entry || !print || entry.key !== print) {
+        continue;
+      }
+      const state = this.sources[source];
+      state.problem = SOURCE_PROBLEM_KINDS.has(entry.problem) ? entry.problem : null;
+      state.quotaLow = entry.quotaLow === true;
+    }
+    // DHL's allowance of an earlier day is no problem any more.
+    if (this.sources.dhl.problem === 'budget' && this.dhlBudgetLeft(now)) {
+      this.sources.dhl.problem = null;
+    }
+  }
 
   keyOf(source) {
     return source === SOURCES.DHL ? this.config.dhlKey : this.config.seventeenTrackKey;
@@ -714,6 +746,8 @@ export class Tracker {
       lastEvent?.date !== parcel.lastEvent?.date ||
       shipment.estimatedDate !== parcel.estimatedDate ||
       carrierChanged;
+    // The estimate and its written day go together: kept while the status stays.
+    const keepEstimate = !shipment.estimatedDate && status === before;
     Object.assign(parcel, {
       status,
       checkedAt: now,
@@ -721,7 +755,8 @@ export class Tracker {
       carrier: shipment.carrier ?? parcel.carrier,
       events: shipment.events.length > 0 ? shipment.events.slice(0, MAX_EVENTS) : parcel.events,
       lastEvent,
-      estimatedDate: shipment.estimatedDate ?? (status === before ? parcel.estimatedDate : null),
+      estimatedDate: keepEstimate ? parcel.estimatedDate : (shipment.estimatedDate ?? null),
+      estimatedDay: keepEstimate ? parcel.estimatedDay : (shipment.estimatedDay ?? null),
       url: shipment.url ?? parcel.url,
       carrierCode: shipment.carrierCode ?? parcel.carrierCode,
     });
@@ -782,7 +817,13 @@ export class Tracker {
         }
       }
       const eventDate = parcel.lastEvent?.date;
-      if (STALL_STATUSES.has(parcel.status) && eventDate && parcel.stalledEvent !== eventDate) {
+      const readLately = parcel.checkedAt !== null && now - parcel.checkedAt < STALL_READ_MS;
+      if (
+        STALL_STATUSES.has(parcel.status) &&
+        readLately &&
+        eventDate &&
+        parcel.stalledEvent !== eventDate
+      ) {
         const age = now - Date.parse(eventDate);
         if (age >= STALLED_DAYS * DAY) {
           parcel.stalledEvent = eventDate;
@@ -794,7 +835,7 @@ export class Tracker {
         ON_THE_WAY.has(parcel.status) &&
         parcel.estimatedDate &&
         parcel.dueDay !== today &&
-        localDay(Date.parse(parcel.estimatedDate)) === today
+        (parcel.estimatedDay ?? localDay(Date.parse(parcel.estimatedDate))) === today
       ) {
         parcel.dueDay = today;
         await this.fire({ key: OTHER_TRIGGERS.dueToday }, parcel);
@@ -1044,6 +1085,16 @@ export class Tracker {
       parcels: [...this.parcels.values()].map((parcel) => ({ ...parcel })),
       archive: this.archive,
       dhlUsage: this.dhlUsage,
+      sources: Object.fromEntries(
+        Object.values(SOURCES).map((source) => [
+          source,
+          {
+            key: keyPrint(this.keyOf(source)),
+            problem: this.sources[source].problem,
+            quotaLow: this.sources[source].quotaLow,
+          },
+        ]),
+      ),
     });
   }
 
