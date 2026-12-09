@@ -23,9 +23,11 @@ the official La Poste API.
   transit, out for delivery, to pick up, problem, delivered).
 - A **"My parcels" widget**, like a small parcel tracking app: add and edit parcels (carrier, delivery postal code
   for Mondial Relay), summary tiles, what needs you first, history and tracking link on tap.
-- **Scene triggers**: a parcel is out for delivery, delivered, needs you (to pick up or a problem).
-- **Scene actions**: track a parcel (also from a mail subject), stop tracking a parcel, read my parcels (a sentence
-  for a message or a voice announcement).
+- **Scene triggers**: a parcel is shipped, out for delivery, expected today, delivered, needs you (to pick up or a
+  problem), waits to be picked up (3, 5, 7 days) or no longer moves (5 days); a key or a quota is in trouble. The
+  parcel triggers can be limited to some carriers.
+- **Scene actions**: track a parcel (also from a mail subject, with its carrier and postal code), stop tracking a
+  parcel, read my parcels (a sentence for a message or a voice announcement).
 - Delivered parcels are archived after 7 days (adjustable).
 - English, French, German and Spanish.
 
@@ -52,7 +54,8 @@ then create the **Parcel tracking** device in the **Discover** tab. The full gui
   to the 17TRACK help center): "Read the parcels now" shows what is left.
 - Statuses are normalized from 17TRACK's main status, and from DHL's `statusCode` plus the wording of the event
   (DHL has no "out for delivery" or "ready for pickup" code). The carrier's text is kept as it is.
-- Scene triggers fire once per status change; the state is kept in `/data`, so a restart fires nothing again.
+- Scene triggers fire once per status change, and each reminder once; the state is kept in `/data`, so a restart
+  fires nothing again.
 - UPS, FedEx and USPS also have official APIs, but they need a business account and OAuth: they go through 17TRACK.
   parcelsapp.com inspired the user experience (carrier detection, unified timeline); nothing is taken from it.
 

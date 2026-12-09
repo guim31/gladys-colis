@@ -17,6 +17,7 @@ import {
   NAMES,
   PHRASES,
   SENTENCES,
+  SOURCE_PROBLEMS,
   HIDDEN_PHRASES,
   STATUS_LABELS,
   WIDGET_PHRASES,
@@ -181,6 +182,7 @@ test('every message table of the code has the four languages', () => {
     ...tableProblems(ERRORS, 'ERRORS', MAX.message, renderSample),
     ...tableProblems(MESSAGES, 'MESSAGES', MAX.message, renderSample),
     ...tableProblems(SENTENCES, 'SENTENCES', MAX.message, renderSample),
+    ...tableProblems(SOURCE_PROBLEMS, 'SOURCE_PROBLEMS', MAX.message, renderSample),
   ];
   assert.deepEqual(found, []);
 });

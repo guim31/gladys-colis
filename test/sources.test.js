@@ -68,6 +68,7 @@ test('17TRACK: one timeline of every carrier, most recent first, original texts 
   });
   assert.equal(parsed.events.at(-1).text, 'Shipment information received');
   assert.equal(parsed.estimatedDate, '2026-10-15T22:00:00.000Z');
+  assert.equal(parsed.estimatedDay, '2026-10-16', 'the day written, not the UTC one');
   assert.equal(parsed.url, 'https://t.17track.net/en#nums=RR123456785CN');
   assert.equal(seventeenOf('problem').lastEvent.text.startsWith('Zustellung nicht möglich'), true);
 });
@@ -149,6 +150,7 @@ test('DHL: the real pre-transit answer, and the derived ones', () => {
   assert.match(real.url, /^https:\/\/www\.dhl\.de\//);
   assert.equal(dhlOf('transit').status, 'in_transit');
   assert.equal(dhlOf('transit').estimatedDate, '2026-10-15T00:00:00.000Z');
+  assert.equal(dhlOf('transit').estimatedDay, '2026-10-15');
   assert.equal(dhlOf('out-for-delivery').status, 'out_for_delivery');
   assert.equal(dhlOf('awaiting-pickup').status, 'awaiting_pickup');
   assert.equal(dhlOf('delivered').status, 'delivered');

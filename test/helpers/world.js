@@ -74,14 +74,41 @@ const reply = (status, body, headers = {}) => ({
 });
 
 /** A 17TRACK gettrackinfo entry for `number`, from a fixture name. */
-function trackEntry(name, number) {
-  const entry = fixture('17track', name).data.accepted[0];
+/**
+ * A 17TRACK answer for a number: a fixture name, or a fixture changed by
+ * `{ fixture, status, time, text, estimate, carrier }` (status as 17TRACK
+ * writes it, time of the last event, its text, estimated delivery or null,
+ * 17TRACK carrier code).
+ */
+function trackEntry(answer, number) {
+  if (typeof answer === 'string') {
+    return { ...fixture('17track', answer).data.accepted[0], number };
+  }
+  const entry = fixture('17track', answer.fixture ?? 'in-transit').data.accepted[0];
+  const info = entry.track_info;
+  if (answer.status) {
+    info.latest_status.status = answer.status;
+  }
+  if (answer.time) {
+    Object.assign(info.latest_event, { time_utc: answer.time, time_iso: answer.time });
+  }
+  if (answer.text) {
+    info.latest_event.description = answer.text;
+  }
+  if (answer.estimate !== undefined) {
+    info.time_metrics.estimated_delivery_date =
+      answer.estimate === null ? {} : { source: 'Official', from: answer.estimate, to: null };
+  }
+  if (answer.carrier !== undefined) {
+    entry.carrier = answer.carrier;
+  }
   return { ...entry, number };
 }
 
 /**
  * Simulated APIs.
- * - `seventeen.answers[number]`: fixture name of 17TRACK (default: not found);
+ * - `seventeen.answers[number]`: fixture name of 17TRACK, or see `trackEntry`
+ *   (default: not found);
  *   `seventeen.undetected`: numbers whose carrier 17TRACK cannot detect;
  *   `seventeen.quotaLeft`: registrations left; `seventeen.failAll`: a reply.
  * - `dhl.answers[number]`: fixture name of DHL (default: 404);

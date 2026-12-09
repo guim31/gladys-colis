@@ -10,7 +10,15 @@
 // know, 429 the quota.
 // -----------------------------------------------------------------------------
 
-import { cleanText, ERROR_KINDS, httpsUrl, isoDate, retryAfter, SourceError } from './errors.js';
+import {
+  cleanText,
+  ERROR_KINDS,
+  httpsUrl,
+  isoDate,
+  retryAfter,
+  SourceError,
+  writtenDay,
+} from './errors.js';
 import { fromDhl } from './status.js';
 
 export const SOURCE = 'DHL';
@@ -66,6 +74,10 @@ export function parseShipment(shipment, number) {
   const current = shipment?.status ? eventOf(shipment.status) : null;
   const lastEvent = current?.text ? current : (events[0] ?? null);
   const id = cleanText(shipment?.id, 40) || number;
+  const estimated = [
+    shipment?.estimatedTimeOfDelivery,
+    shipment?.estimatedDeliveryTimeFrame?.estimatedFrom,
+  ].find((value) => isoDate(value));
   return {
     source: SOURCE,
     status: fromDhl(shipment?.status ?? (lastEvent ? { statusCode: 'transit' } : null)),
@@ -74,9 +86,8 @@ export function parseShipment(shipment, number) {
     carrierCode: null,
     events,
     lastEvent,
-    estimatedDate:
-      isoDate(shipment?.estimatedTimeOfDelivery) ??
-      isoDate(shipment?.estimatedDeliveryTimeFrame?.estimatedFrom),
+    estimatedDate: isoDate(estimated),
+    estimatedDay: writtenDay(estimated),
     url: httpsUrl(shipment?.serviceUrl) ?? `${TRACKING_PAGE}${encodeURIComponent(id)}`,
   };
 }
