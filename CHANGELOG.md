@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-09
+
 ### Added
 
 - "Add" button on the "My parcels" widget: tracking number, delivery postal code, carrier (local carriers first:
@@ -84,5 +86,6 @@ the notes of the version's GitHub Release.
 - A delivered parcel is archived after 7 days (adjustable).
 - English, French, German and Spanish everywhere.
 
-[Unreleased]: https://github.com/guim31/gladys-colis/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/guim31/gladys-colis/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/guim31/gladys-colis/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/guim31/gladys-colis/releases/tag/v1.0.1
