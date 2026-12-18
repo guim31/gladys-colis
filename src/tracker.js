@@ -935,7 +935,16 @@ export class Tracker {
       });
       return `https://www.mondialrelay.fr/suivi-de-colis/?${query}`;
     }
-    return parcel.url ?? `${seventeen.TRACKING_PAGE}${encodeURIComponent(parcel.number)}`;
+    // A carrier's own page (DHL) is kept. A 17TRACK page is built again, on the
+    // carrier chosen in Gladys, else the one 17TRACK recognized: the saved link
+    // may predate a change made with "Edit", or this carrier parameter.
+    if (parcel.url && !parcel.url.startsWith(seventeen.TRACKING_PAGE)) {
+      return parcel.url;
+    }
+    return seventeen.trackingPage(
+      parcel.number,
+      CARRIERS[parcel.carrierKey]?.code ?? parcel.carrierCode,
+    );
   }
 
   /** Archives the parcels delivered long enough ago, and the numbers never found. */

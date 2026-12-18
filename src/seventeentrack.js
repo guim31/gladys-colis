@@ -44,6 +44,18 @@ const KEY_CODES = new Set([
 ]);
 export const QUOTA_CODES = new Set([CODES.DAILY_LIMIT, CODES.QUOTA_RAN_OUT]);
 
+/**
+ * The 17TRACK page of a number. `fc` opens it on this carrier: without it the
+ * page guesses the carrier from the number alone, and an Amazon (FR) number is
+ * offered to Aramex or Fastway. 0 is 17TRACK's "carrier unknown". The page
+ * reads `fc` when it loads, not when only the hash changes in a tab already on
+ * 17TRACK: the widget's links open in a new tab, so they always load it.
+ */
+export function trackingPage(number, carrierCode = null) {
+  const page = `${TRACKING_PAGE}${encodeURIComponent(number)}`;
+  return Number.isInteger(carrierCode) && carrierCode > 0 ? `${page}&fc=${carrierCode}` : page;
+}
+
 const locationOf = (event) => {
   const where = cleanText(event?.location, 120);
   if (where) {
@@ -82,17 +94,18 @@ export function parseTrackInfo(entry) {
   const carrier = cleanText(providers[0]?.provider?.name, 60);
   const mainStatus = info.latest_status?.status;
   const number = cleanText(entry?.number, 40);
+  const carrierCode = Number.isInteger(entry?.carrier) ? entry.carrier : null;
   return {
     source: SOURCE,
     status: lastEvent || mainStatus ? fromSeventeenTrack(mainStatus) : 'not_found',
     detail: cleanText(info.latest_status?.sub_status, 60),
     carrier: carrier || null,
-    carrierCode: Number.isInteger(entry?.carrier) ? entry.carrier : null,
+    carrierCode,
     events,
     lastEvent,
     estimatedDate: isoDate(estimated),
     estimatedDay: writtenDay(estimated),
-    url: `${TRACKING_PAGE}${encodeURIComponent(number)}`,
+    url: trackingPage(number, carrierCode),
   };
 }
 

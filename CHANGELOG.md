@@ -10,6 +10,12 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+
+- The 17TRACK tracking page of a parcel opens on its carrier: the one chosen in Gladys (also after "Edit"), otherwise
+  the one 17TRACK recognized. Without it, 17TRACK guessed from the number alone and offered unrelated carriers (an
+  Amazon (FR) number went to Aramex or Fastway).
+
 ## [2.0.0] - 2026-12-09
 
 ### Added
