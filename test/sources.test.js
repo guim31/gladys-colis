@@ -69,7 +69,9 @@ test('17TRACK: one timeline of every carrier, most recent first, original texts 
   assert.equal(parsed.events.at(-1).text, 'Shipment information received');
   assert.equal(parsed.estimatedDate, '2026-10-15T22:00:00.000Z');
   assert.equal(parsed.estimatedDay, '2026-10-16', 'the day written, not the UTC one');
-  assert.equal(parsed.url, 'https://t.17track.net/en#nums=RR123456785CN');
+  // The page opens on the carrier 17TRACK reads; 0 (unknown) leaves it guessing.
+  assert.equal(parsed.url, 'https://t.17track.net/en#nums=RR123456785CN&fc=3011');
+  assert.equal(seventeenOf('not-found').url, 'https://t.17track.net/en#nums=TBA123456789000');
   assert.equal(seventeenOf('problem').lastEvent.text.startsWith('Zustellung nicht möglich'), true);
 });
 

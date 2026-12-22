@@ -274,6 +274,39 @@ test('a number 17TRACK already knew gets the carrier chosen in the Add form', as
   assert.deepEqual(change.body, [{ number: 'TBA304512786000', carrier_new: 101001 }]);
 });
 
+test('the 17TRACK link opens on the carrier chosen, else the one 17TRACK reads', async (t) => {
+  const w = await world(t, { config: { language: 'fr' } });
+  const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
+  const linkOf = async (name) => {
+    const content = (await w.fake.widgetGet('parcels', { language: 'fr' })).data.content;
+    return listOf(content).items.find((item) => item.title.startsWith(name)).links[0].url;
+  };
+  await act(ADD_ACTION, { number: 'FR4815162342', carrier: 'amazon_fr', name: 'Mètre' });
+  await track(w, NUMBERS.inTransit, 'Lampe');
+  await after(w, 60_000);
+  // 17TRACK found nothing for the Amazon number: the link still names Amazon.
+  assert.equal(
+    w.tracker.urlOf(w.tracker.parcels.get('FR4815162342')),
+    'https://t.17track.net/en#nums=FR4815162342&fc=101001',
+  );
+  // Automatic detection: the carrier 17TRACK reads (3011 in the fixture).
+  assert.equal(
+    w.tracker.urlOf(w.tracker.parcels.get(NUMBERS.inTransit)),
+    `https://t.17track.net/en#nums=${NUMBERS.inTransit}&fc=3011`,
+  );
+  // A carrier chosen with "Edit" wins over the saved link.
+  await act(CHOOSE_ACTION, { parcel: NUMBERS.inTransit });
+  await act(EDIT_ACTION, { name: 'Lampe', carrier: 'colis_prive' }, { parcel: NUMBERS.inTransit });
+  await after(w, 60_000);
+  assert.equal(
+    w.tracker.urlOf(w.tracker.parcels.get(NUMBERS.inTransit)),
+    `https://t.17track.net/en#nums=${NUMBERS.inTransit}&fc=100027`,
+  );
+  // The widget's card carries that same link.
+  assert.match(await linkOf('Lampe'), /&fc=100027$/);
+  assert.match(await linkOf('Mètre'), /&fc=101001$/);
+});
+
 test('Edit keeps the status: the scene trigger of the status does not fire again', async (t) => {
   const w = await world(t, { config: { language: 'fr' } });
   const act = (key, values, params = {}) => w.fake.widgetAction('parcels', key, params, { values });
